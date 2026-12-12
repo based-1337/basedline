@@ -68,16 +68,16 @@ OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 }
 
 Inputs Input::read () {
-	Inputs outs;
+	Inputs ins;
 	uint8_t buf[64];
 	InputEvents evs = decode (con.read (buf));
 	for (const InputEvent& ev : evs) {
-		OptString out = dispatch (ev);
-		if (out) outs.push_back (std::move (*out));
+		OptString in = dispatch (ev);
+		if (in) ins.push_back (std::move (*in));
 	}
-	if (!outs.empty())
-		enabled = false;
-	return outs;
+	//if (!ins.empty())
+	//	enabled = false;
+	return ins;
 }
 
 Input::Input (Console& con) : con (con) { }

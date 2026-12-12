@@ -2,7 +2,6 @@
 
 #if defined(BASEDLINE_DEBUG)
 
-#include <format>
 #include "Basedlib/Core/LogFile.hpp"
 
 namespace Basedline {
@@ -14,7 +13,7 @@ inline Basedlib::LogFile& fdbg_inst() {
 
 }
 
-#define BL_DEBUG(...) Basedline::fdbg_inst().print (std::format (__VA_ARGS__).c_str())
+#define BL_DEBUG(...) fdbg_inst().print (__VA_ARGS__)
 
 #else
 

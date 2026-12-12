@@ -9,10 +9,11 @@ bool Basedline::read () {
 }
 
 Inputs Basedline::loop () {
-	flush();
+	Inputs inputs {};
 	if (in.enabled)
-		return in.read();
-	return {};
+		inputs = in.read();
+	flush();
+	return inputs;
 }
 
 void Basedline::print (std::string str) {

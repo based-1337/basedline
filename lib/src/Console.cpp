@@ -32,7 +32,7 @@ bool Console::has_input () {
 }
 
  std::span<uint8_t> Console::read (std::span<uint8_t> dst) {
-	size_t read = ::read (STDIN_FILENO, dst.data(), dst.size());
+	int read = ::read (STDIN_FILENO, dst.data(), dst.size());
 	if (read <= 0) return {};
 	return dst.first (read);
 }

@@ -2,24 +2,31 @@
 
 #include <string>
 
+// TODO: Temporary fix for read() blocking on \r
+#include <io.h>
+#include <fcntl.h>
+
 int main () {
+// TODO: Temporary fix for read() blocking on \r
+	_setmode(STDIN_FILENO, _O_BINARY);
+
 	Basedline::Basedline bl;
 
-	Basedline::Inputs allOuts;
+	Basedline::Inputs allInputs;
 	bool stop = false;
 	while (!stop) {
 		bl.read();
-		Basedline::Inputs outs = bl.loop();
-		for (const std::string& out : outs) {
-			if (out == "quit" || out == "stop")
+		Basedline::Inputs inputs = bl.loop();
+		for (const std::string& input : inputs) {
+			if (input == "quit" || input == "exit" || input == "stop")
 				stop = true;
-			allOuts.push_back (out);
+			allInputs.push_back (input);
 		}
 	}
 
 	bl.print ("All commands:\n");
-	for (const std::string& out : allOuts) {
-		bl.print (out + "\n");
+	for (const std::string& input : allInputs) {
+		bl.print (input + "\n");
 	}
 
 	bl.flush();
