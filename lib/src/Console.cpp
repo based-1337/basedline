@@ -1,8 +1,9 @@
 #include "Basedline/Console.hpp"
 
+#include <stdexcept>
+
 #ifdef __WIN32
 #include <io.h>
-#include "Basedline/Winwrap.hpp"
 #else
 #include <unistd.h>
 // select
@@ -35,6 +36,14 @@ bool Console::has_input () {
 	int read = ::read (STDIN_FILENO, dst.data(), dst.size());
 	if (read <= 0) return {};
 	return dst.first (read);
+}
+
+Console::Console () {
+#ifdef __WIN32
+	ReadConsoleInputExW = GetPReadConsoleInputExW();
+	if (!ReadConsoleInputExW)
+		throw std::runtime_error ("ReadConsoleInputExW not supported");
+#endif
 }
 
 }
