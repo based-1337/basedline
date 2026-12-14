@@ -10,6 +10,14 @@
 #undef STRICT
 #undef DELETE
 
+#ifndef CONSOLE_READ_NOREMOVE
+#define CONSOLE_READ_NOREMOVE   0x0001
+#endif
+
+#ifndef CONSOLE_READ_NOWAIT
+#define CONSOLE_READ_NOWAIT     0x0002
+#endif
+
 typedef BOOL (WINAPI *PReadConsoleInputExW) (
 	HANDLE hConsoleInput,
 	PINPUT_RECORD lpBuffer,

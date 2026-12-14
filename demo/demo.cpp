@@ -2,14 +2,7 @@
 
 #include <string>
 
-// TODO: Temporary fix for read() blocking on \r
-#include <io.h>
-#include <fcntl.h>
-
 int main () {
-// TODO: Temporary fix for read() blocking on \r
-	_setmode(STDIN_FILENO, _O_BINARY);
-
 	Basedline::Basedline bl;
 
 	Basedline::Inputs allInputs;

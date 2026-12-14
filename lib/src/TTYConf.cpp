@@ -56,7 +56,7 @@ InputConf::InputConf () {
 	termios cfg = save;
 	cfg.c_lflag &= ~(ICANON | ISIG | ECHO);
 	cfg.c_iflag &= ~(IXON);
-	cfg.c_cc[VMIN] = 1;
+	cfg.c_cc[VMIN] = 0;
 	cfg.c_cc[VTIME] = 0;
 
 	if (tcsetattr (STDIN_FILENO, TCSAFLUSH, &cfg) != 0) {
