@@ -5,6 +5,7 @@
 #ifdef __WIN32
 #include <io.h>
 #else
+#include <sys/ioctl.h>
 #include <unistd.h>
 #endif
 
@@ -59,12 +60,27 @@ std::span<uint8_t> Console::read (std::span<uint8_t> dst) {
 #endif
 }
 
+void Console::update_width () {
+#ifdef __WIN32
+	CONSOLE_SCREEN_BUFFER_INFO csbi;
+	if (!GetConsoleScreenBufferInfo (ttyConf.outputConf.hOut, &csbi)) [[unlikely]]
+		throw std::runtime_error ("Can't get CSBI");
+	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+#else
+	winsize ws;
+	if (ioctl (STDOUT_FILENO, TIOCGWINSZ, &ws) == -1)
+		throw std::runtime_error ("Can't get TIOCGWINSZ");
+	_width = ws.col;
+#endif
+}
+
 Console::Console () {
 #ifdef __WIN32
 	ReadConsoleInputExW = GetPReadConsoleInputExW();
 	if (!ReadConsoleInputExW)
 		throw std::runtime_error ("ReadConsoleInputExW not supported");
 #endif
+	update_width();
 }
 
 }
