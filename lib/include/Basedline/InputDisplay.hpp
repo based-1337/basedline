@@ -14,7 +14,6 @@ class InputDisplay {
 
 	tsize_t rows = 1;
 	tpos_t cursorPos = {0};
-	tsize_t editorPos = 0;
 
 	void save_cursor ();
 	void restore_cursor ();

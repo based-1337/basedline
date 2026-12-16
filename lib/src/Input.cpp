@@ -9,6 +9,8 @@
 
 #include "Debug.hpp"
 
+#define INPUT_BUF_SIZE 256
+
 namespace Basedline {
 
 static bool needs_flush (std::span<uint8_t> buf, uint8_t currByte) noexcept {
@@ -69,7 +71,7 @@ OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 
 Inputs Input::read () {
 	Inputs ins;
-	uint8_t buf[64];
+	uint8_t buf[INPUT_BUF_SIZE];
 	InputEvents evs = decode (con.read (buf));
 	for (const InputEvent& ev : evs) {
 		OptString in = dispatch (ev);

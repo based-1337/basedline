@@ -23,13 +23,15 @@ void Console::flush () {
 
 std::span<uint8_t> Console::read (std::span<uint8_t> dst) {
 #ifdef __WIN32
-	INPUT_RECORD inputRec[dst.size()];
+	const int readSize = dst.size() / 4;
+	INPUT_RECORD inputRec[readSize];
+	WCHAR inputUTF16[readSize];
 	DWORD inputCount;
 
-	if (!ReadConsoleInputExW (ttyConf.inputConf.hIn, inputRec, dst.size(), &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
+	if (!ReadConsoleInputExW (ttyConf.inputConf.hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
 		return {};
 	
-	size_t used = 0;
+	int used = 0;
 	for (const INPUT_RECORD& rec : std::span (inputRec, inputCount)) {
 		switch (rec.EventType) {
 			[[likely]]
@@ -39,7 +41,7 @@ std::span<uint8_t> Console::read (std::span<uint8_t> dst) {
 
 				if (!key.bKeyDown || !ch) break;
 
-				dst[used++] = static_cast <uint8_t> (ch);
+				inputUTF16[used++] = ch;
 				break;
 			}
 
@@ -47,8 +49,10 @@ std::span<uint8_t> Console::read (std::span<uint8_t> dst) {
 			default: break;
 		}
 	}
+	if (used == 0) return {};
 
-	return dst.first (used);
+	int len = WideCharToMultiByte (CP_UTF8, 0, inputUTF16, used, reinterpret_cast<LPSTR> (dst.data()), static_cast<int> (dst.size()), nullptr, nullptr);
+	return dst.first (len);
 #else
 	int read = ::read (STDIN_FILENO, dst.data(), dst.size());
 	return dst.first (read > 0 ? read : 0);

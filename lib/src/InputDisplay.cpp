@@ -4,12 +4,12 @@
 #include "Basedline/Console.hpp"
 
 #include "VtCommand.hpp"
+#include "Width.hpp"
 
 namespace Basedline {
 
 void InputDisplay::save_cursor () {
-	editorPos = in.editor().pos();
-	cursorPos.x = editorPos;
+	cursorPos.x = u8string_width (in.editor().u8buf_head());
 	cursorPos.y = 0;
 }
 
