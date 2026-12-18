@@ -9,13 +9,13 @@
 namespace Basedline {
 
 void InputDisplay::save_cursor () {
-	cursorPos.x = u8string_width (in.editor().u8buf_head());
-	cursorPos.y = 0;
+	lo.cursorPos.x = u8string_width (in.editor().u8buf_head());
+	lo.cursorPos.y = 0;
 }
 
 void InputDisplay::restore_cursor () {
-	con.write (VtCommand::cursor_up (rows - cursorPos.y - 1));
-	con.write (VtCommand::cursor_to_col (cursorPos.x));
+	con.write (VtCommand::cursor_up (lo.rows - lo.cursorPos.y - 1));
+	con.write (VtCommand::cursor_to_col (lo.cursorPos.x));
 }
 
 void InputDisplay::hide () {
@@ -23,7 +23,7 @@ void InputDisplay::hide () {
 
 	con.write (VtCommand::cursor_hide());
 	con.write (VtCommand::cr());
-	con.write (VtCommand::cursor_up (cursorPos.y));
+	con.write (VtCommand::cursor_up (lo.cursorPos.y));
 	con.write (VtCommand::clear_from_cursor());
 }
 

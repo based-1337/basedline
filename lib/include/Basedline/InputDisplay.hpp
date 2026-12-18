@@ -12,8 +12,7 @@ class InputDisplay {
 	Console& con;
 	const Input& in;
 
-	tsize_t rows = 1;
-	tpos_t cursorPos = {0};
+	CursorLineLayout lo = {.rows = 1, .cursorPos = {0}, .pendingWrap = false};
 
 	void save_cursor ();
 	void restore_cursor ();
