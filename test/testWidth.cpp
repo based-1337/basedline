@@ -7,10 +7,13 @@
 
 #include "Basedlib/Container/StaticVector.hpp"
 
+#include "Basedline/Defs.hpp"
+
 namespace Basedline {
 int grapheme_width (std::u8string_view u8bytes);
 ssize_t u8string_width (std::u8string_view u8str);
 std::vector<std::u8string_view> wrap (std::u8string_view str, size_t width);
+CursorLineLayout layout (std::u8string_view str, size_t width, size_t cursorByteOffset);
 }
 
 using namespace Basedtest;
@@ -34,12 +37,23 @@ Wrap::Lines wrap (const Wrap& w) {
 	return Wrap::Lines (Basedline::wrap (w.str, w.width));
 }
 
-constexpr auto make_width_case (std::string_view name, std::u8string_view str, int expect_width) {
-	return ValueCase { name, str, expect_width };
+struct Layout : public Wrap {
+	size_t cursorByteOffset;
+};
+Basedline::CursorLineLayout layout (const Layout& lo) {
+	return Basedline::layout (lo.str, lo.width, lo.cursorByteOffset);
 }
 
-constexpr auto make_wrap_case (std::string_view name, Wrap w, Wrap::Lines expect_lines) {
-	return ValueCase { name, w, expect_lines };
+constexpr auto make_width_case (std::string_view name, std::u8string_view str, int expectWidth) {
+	return ValueCase { name, str, expectWidth };
+}
+
+constexpr auto make_wrap_case (std::string_view name, Wrap w, Wrap::Lines expectLines) {
+	return ValueCase { name, w, expectLines };
+}
+
+constexpr auto make_layout_case (std::string_view name, Layout lo, Basedline::CursorLineLayout expectLayout) {
+	return ValueCase { name, lo, expectLayout };
 }
 
 namespace std {
@@ -51,6 +65,12 @@ std::string to_string (Wrap::Lines lines) {
 	for (const auto& line : lines)
 		s += std::format ("{} ", to_string (line));
 	return s;
+}
+}
+
+namespace Basedline {
+std::string to_string (Basedline::CursorLineLayout lo) {
+	return std::format ("rows={} cursorPos={{{}, {}}} pendingWrap={}", lo.rows, lo.cursorPos.x, lo.cursorPos.y, lo.pendingWrap);
 }
 }
 
@@ -120,8 +140,9 @@ BT_SCENARIO_TEST (test_graphwidth_emoji) {
 		make_width_case ("e04", u8"👍🏽", 2),
 		make_width_case ("e05", u8"👩‍🔧", 2),
 		make_width_case ("e06", u8"👨‍👩‍👧‍👦", 2),
-		make_width_case ("zwj",  u8"\u200D", 0),
-		make_width_case ("zwnj", u8"\u200C", 0)
+		make_width_case ("zws",  u8"\u200B", 0),
+		make_width_case ("zwnj", u8"\u200C", 0),
+		make_width_case ("zwj",  u8"\u200D", 0)
 	)).run_rc());
 	BT_SUCCESS;
 }
@@ -343,6 +364,75 @@ BT_SCENARIO_TEST (test_wrap_nonprint) {
 	BT_SUCCESS;
 }
 
+BT_SCENARIO_TEST (test_layout_cursor_begin) {
+	BT_ASSERT_RC (Suite ("testLayoutCursorBegin", cases <layout> (
+		make_layout_case ("lo_empty",            {u8"", 8, 0},          {1, {0, 0}, false}),
+		make_layout_case ("lo_begin",            {u8"abc", 8, 0},       {1, {0, 0}, false}),
+		make_layout_case ("lo_begin_wrap",       {u8"12345678", 8, 0},  {2, {0, 0}, true}),
+		make_layout_case ("lo_begin_multi",      {u8"123456789", 8, 0}, {2, {0, 0}, false})
+	)).run_rc());
+	BT_SUCCESS;
+}
+
+BT_SCENARIO_TEST (test_layout_cursor_middle) {
+	BT_ASSERT_RC (Suite ("testLayoutCursorMiddle", cases <layout> (
+		make_layout_case ("lo_mid",                  {u8"abc", 8, 2},         {1, {2, 0}, false}),
+		make_layout_case ("lo_mid_wrap",             {u8"12345678", 8, 4},    {2, {4, 0}, true}),
+		make_layout_case ("lo_mid_before_wrap",      {u8"1234567890", 8, 7},  {2, {7, 0}, false}),
+		make_layout_case ("lo_mid_at_wrap",          {u8"1234567890", 8, 8},  {2, {0, 1}, false}),
+		make_layout_case ("lo_mid_after_wrap",       {u8"1234567890", 8, 9},  {2, {1, 1}, false}),
+		make_layout_case ("lo_mid_before_wide",      {u8"123456界a", 8, 6},   {2, {6, 0}, false}),
+		make_layout_case ("lo_mid_after_wide",       {u8"123456界a", 8, 9},   {2, {0, 1}, false}),
+		make_layout_case ("lo_mid_before_wide_wrap", {u8"1234567界a", 8, 7},  {2, {0, 1}, false}),
+		make_layout_case ("lo_mid_after_wide_wrap",  {u8"1234567界a", 8, 10}, {2, {2, 1}, false}),
+		make_layout_case ("lo_mid_multiline_wide",   {u8"界界界界", 3, 6},    {4, {0, 2}, false}),
+		make_layout_case ("lo_mid_cyrillic",         {u8"Привет", 8, 6},      {1, {3, 0}, false}),
+		make_layout_case ("lo_mid_combining",        {u8"e\u0301x", 8, 3},    {1, {1, 0}, false}),
+		make_layout_case ("lo_mid_after_zero_width", {u8"\u0301abc", 8, 2},   {1, {0, 0}, false})
+	)).run_rc());
+	BT_SUCCESS;
+}
+
+BT_SCENARIO_TEST (test_layout_cursor_end) {
+	BT_ASSERT_RC (Suite ("testLayoutCursorEnd", cases <layout> (
+		make_layout_case ("lo_end",                  {u8"1234567", 8, 7},           {1, {7, 0}, false}),
+		make_layout_case ("lo_end_wrap",             {u8"12345678", 8, 8},          {2, {0, 1}, true}),
+		make_layout_case ("lo_end_after_wrap",       {u8"123456789", 8, 9},         {2, {1, 1}, false}),
+		make_layout_case ("lo_end_before_wide",      {u8"12345界", 8, 8},           {1, {7, 0}, false}),
+		make_layout_case ("lo_end_before_wide_wrap", {u8"123456界", 8, 9},          {2, {0, 1}, true}),
+		make_layout_case ("lo_end_wide_wrap",        {u8"1234567界", 8, 10},        {2, {2, 1}, false}),
+		make_layout_case ("lo_end_wide_after_wrap",  {u8"12345678界", 8, 11},       {2, {2, 1}, false}),
+		make_layout_case ("lo_end_multiline",        {u8"1234567812345678", 8, 16}, {3, {0, 2}, true}),
+		make_layout_case ("lo_end_multiline_wide",   {u8"界界界界", 3, 12},         {4, {2, 3}, false}),
+		make_layout_case ("lo_end_cyrillic",         {u8"Привет", 8, 12},           {1, {6, 0}, false}),
+		make_layout_case ("lo_end_combining",        {u8"1234567e\u0301", 8, 10},   {2, {0, 1}, true}),
+		make_layout_case ("lo_end_zero_width1",      {u8"\u0301", 8, 2},            {1, {0, 0}, false}),
+		make_layout_case ("lo_end_zero_width2",      {u8"\u0301abc", 8, 5},         {1, {3, 0}, false}),
+		make_layout_case ("lo_end_zero_after_wrap",  {u8"12345678\u200B", 8, 11},   {2, {0, 1}, true})
+	)).run_rc());
+	BT_SUCCESS;
+}
+
+BT_SCENARIO_TEST (test_layout_cursor_term_width_2) {
+	BT_ASSERT_RC (Suite ("testLayoutCursorTermWidth2", cases <layout> (
+		make_layout_case ("lo_width_2",       {u8"abc", 2, 3},    {2, {1, 1}, false}),
+		make_layout_case ("lo_width_2_wide",  {u8"界", 2, 3},     {2, {0, 1}, true}),
+		make_layout_case ("lo_width_2_mixed", {u8"a界b", 2, 4},   {3, {0, 2}, false}),
+		make_layout_case ("lo_width_2_multi", {u8"界界界", 2, 9}, {4, {0, 3}, true})
+	)).run_rc());
+	BT_SUCCESS;
+}
+
+BT_SCENARIO_TEST (test_layout_cursor_wrong) {
+	BT_ASSERT_RC (Suite ("testLayoutCursorWrong", cases <layout> (
+		make_layout_case ("lo_width_0",    {u8"abc", 0, 0},   {0, {0, 0}, false}),
+		make_layout_case ("lo_width_1",    {u8"abc", 1, 0},   {0, {0, 0}, false}),
+		make_layout_case ("lo_pos_oob",    {u8"abc", 8, 100}, {1, {3, 0}, false}),
+		make_layout_case ("lo_pos_inside", {u8"界a", 8, 1},   {1, {2, 0}, false})
+	)).run_rc());
+	BT_SUCCESS;
+}
+
 int main () {
 	BT_CHECK_RC (Suite ("testGraphemeWidth", tests (
 		BT_SUITE_SCENARIO (test_graphwidth_ascii),
@@ -374,5 +464,13 @@ int main () {
 		BT_SUITE_SCENARIO (test_wrap_zw),
 		BT_SUITE_SCENARIO (test_wrap_vs15_vs16_keycap),
 		BT_SUITE_SCENARIO (test_wrap_nonprint)
+	)).run_rc());
+
+	BT_CHECK_RC (Suite ("testLayout", tests (
+		BT_SUITE_SCENARIO (test_layout_cursor_begin),
+		BT_SUITE_SCENARIO (test_layout_cursor_middle),
+		BT_SUITE_SCENARIO (test_layout_cursor_end),
+		BT_SUITE_SCENARIO (test_layout_cursor_term_width_2),
+		BT_SUITE_SCENARIO (test_layout_cursor_wrong)
 	)).run_rc());
 }

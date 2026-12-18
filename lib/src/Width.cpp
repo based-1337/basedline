@@ -24,6 +24,7 @@ static std::vector<char32_t> u8_to_u32 (std::u8string_view u8) {
 
 static int cp_width (char32_t cp) {
 	switch (cp) {
+		case U'\u200B': // ZWS
 		case U'\u200C': // ZWNJ
 		case U'\u200D': // ZWJ
 			return 0;
@@ -69,19 +70,39 @@ int grapheme_width (std::u8string_view u8grapheme) {
 	return std::min (sum, 2);
 }
 
+struct GraphemeSize {
+	size_t byteSize;
+	int width;
+	bool ok;
+};
+
+inline static size_t grapheme_byte_size (std::u8string_view str, size_t pos) {
+	return grapheme_next_character_break_utf8 (reinterpret_cast <const char*> (str.data() + pos), str.size() - pos);
+}
+
+inline static GraphemeSize grapheme_size (std::u8string_view str, size_t pos) {
+	GraphemeSize gs = {};
+
+	gs.byteSize = grapheme_byte_size (str, pos);
+	if (gs.byteSize == 0) [[unlikely]] return gs;
+
+	gs.width = grapheme_width ({str.data() + pos, gs.byteSize});
+	if (gs.width < 0) [[unlikely]] return gs;
+
+	gs.ok = true;
+	return gs;
+}
+
 ssize_t u8string_width (std::u8string_view str) {
 	size_t pos = 0;
 	size_t width = 0;
 
 	while (pos < str.size()) {
-		size_t graphemeByteSize = grapheme_next_character_break_utf8 (reinterpret_cast <const char*> (str.data() + pos), str.size() - pos);
-		if (graphemeByteSize == 0) [[unlikely]] break;
+		GraphemeSize gs = grapheme_size (str, pos);
+		if (!gs.ok) return gs.width;
 
-		int graphemeWidth = grapheme_width ({str.data() + pos, graphemeByteSize});
-		if (graphemeWidth < 0) [[unlikely]] return graphemeWidth;
-
-		width += graphemeWidth;
-		pos += graphemeByteSize;
+		width += gs.width;
+		pos += gs.byteSize;
 	}
 
 	return width;
@@ -96,27 +117,73 @@ std::vector<std::u8string_view> wrap (std::u8string_view str, size_t width) {
 	size_t lineStart = 0;
 	size_t lineWidth = 0;
 
+	auto push_line = [&]() {
+		lines.emplace_back (std::u8string_view {str.data() + lineStart, pos - lineStart});
+		lineStart = pos;
+		lineWidth = 0;
+	};
+
 	while (pos < str.size()) {
-		size_t graphemeByteSize = grapheme_next_character_break_utf8 (reinterpret_cast <const char*> (str.data() + pos), str.size() - pos);
-		if (graphemeByteSize == 0) [[unlikely]] break;
+		GraphemeSize gs = grapheme_size (str, pos);
+		if (!gs.ok) break;
 
-		int graphemeWidth = grapheme_width ({str.data() + pos, graphemeByteSize});
-		if (graphemeWidth < 0) [[unlikely]] break;
+		if (lineWidth + gs.width > width) push_line();
 
-		if (lineWidth + graphemeWidth > width) {
-			lines.emplace_back (std::u8string_view {str.data() + lineStart, pos - lineStart});
-			lineStart = pos;
-			lineWidth = 0;
-		}
-
-		lineWidth += graphemeWidth;
-		pos += graphemeByteSize;
+		lineWidth += gs.width;
+		pos += gs.byteSize;
 	}
 
-	if (pos > lineStart)
-		lines.emplace_back (std::u8string_view {str.data() + lineStart, pos - lineStart});
+	if (pos > lineStart) push_line();
 
 	return lines;
+}
+
+CursorLineLayout layout (std::u8string_view str, size_t width, size_t cursorByteOffset) {
+	CursorLineLayout lo = {};
+
+	// don't try to fit a 2-width grapheme in 1-width line
+	if (width < 2) [[unlikely]] return {};
+
+	size_t pos = 0;
+	size_t lineWidth = 0;
+	bool cursorFound = false;
+
+	auto new_line = [&]() {
+		lo.rows++;
+		lineWidth = 0;
+	};
+
+	auto place_cursor = [&]() {
+		lo.cursorPos.x = lineWidth;
+		lo.cursorPos.y = lo.rows;
+		cursorFound = true;
+	};
+
+	while (pos < str.size()) {
+		GraphemeSize gs = grapheme_size (str, pos);
+		if (!gs.ok) return {};
+
+		if (lineWidth + gs.width > width) new_line();
+		if (!cursorFound && pos >= cursorByteOffset) place_cursor();
+
+		lineWidth += gs.width;
+
+		if (lineWidth == width) {
+			new_line();
+			lo.pendingWrap = true;
+		} else if (gs.width > 0) {
+			lo.pendingWrap = false;
+		}
+
+		pos += gs.byteSize;
+	}
+
+	// Assume the cursor is at the end of the lines if not found
+	if (!cursorFound) place_cursor();
+
+	lo.rows++;
+
+	return lo;
 }
 
 }
