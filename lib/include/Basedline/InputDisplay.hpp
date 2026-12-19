@@ -14,7 +14,6 @@ class InputDisplay {
 
 	CursorLineLayout lo = {.rows = 1, .cursorPos = {0}, .pendingWrap = false};
 
-	void save_cursor ();
 	void restore_cursor ();
 
 public:

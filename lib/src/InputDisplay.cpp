@@ -3,24 +3,21 @@
 #include "Basedline/Input.hpp"
 #include "Basedline/Console.hpp"
 
+#include "Debug.hpp"
 #include "VtCommand.hpp"
 #include "Width.hpp"
 
-namespace Basedline {
+#define PENDING_WRAP " \r"
 
-void InputDisplay::save_cursor () {
-	lo.cursorPos.x = u8string_width (in.editor().u8buf_head());
-	lo.cursorPos.y = 0;
-}
+namespace Basedline {
 
 void InputDisplay::restore_cursor () {
 	con.write (VtCommand::cursor_up (lo.rows - lo.cursorPos.y - 1));
 	con.write (VtCommand::cursor_to_col (lo.cursorPos.x));
+	con.write (VtCommand::cursor_show());
 }
 
 void InputDisplay::hide () {
-	save_cursor();
-
 	con.write (VtCommand::cursor_hide());
 	con.write (VtCommand::cr());
 	con.write (VtCommand::cursor_up (lo.cursorPos.y));
@@ -28,9 +25,14 @@ void InputDisplay::hide () {
 }
 
 void InputDisplay::show () {
-	con.write (in.editor().buf());
+	const Editor& ed = in.editor();
+
+	lo = layout (ed.u8buf(), con.width(), ed.pos());
+	con.write (ed.buf());
+	if (lo.pendingWrap)
+		con.write (PENDING_WRAP);
+
 	restore_cursor();
-	con.write (VtCommand::cursor_show());
 }
 
 InputDisplay::InputDisplay (Console& con, const Input& in) : con (con), in (in) { }

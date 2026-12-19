@@ -70,7 +70,7 @@ void Console::update_width () {
 	winsize ws;
 	if (ioctl (STDOUT_FILENO, TIOCGWINSZ, &ws) == -1)
 		throw std::runtime_error ("Can't get TIOCGWINSZ");
-	_width = ws.col;
+	_width = ws.ws_col;
 #endif
 }
 
