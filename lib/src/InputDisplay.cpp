@@ -11,13 +11,31 @@
 
 namespace Basedline {
 
-void InputDisplay::restore_cursor () {
-	con.write (VtCommand::cursor_up (lo.rows - lo.cursorPos.y - 1));
-	con.write (VtCommand::cursor_to_col (lo.cursorPos.x));
+bool InputDisplay::refresh_layout () {
+	CursorLineLayout next = layout (in.editor().u8buf(), con.width(), in.editor().pos());
+	if (!next.rows) [[unlikely]] return false;
+	lo = next;
+	return true;
+}
+
+void InputDisplay::move_cursor (int dy, tsize_t col) const {
+	if (dy > 0)
+		con.write (VtCommand::cursor_up (dy));
+	else if (dy < 0)
+		con.write (VtCommand::cursor_down (-dy));
+	con.write (VtCommand::cursor_to_col (col));
+}
+
+void InputDisplay::restore_cursor () const {
+	move_cursor (lo.rows - lo.cursorPos.y - 1, lo.cursorPos.x);
 	con.write (VtCommand::cursor_show());
 }
 
-void InputDisplay::hide () {
+void InputDisplay::wrap_if_pending () const {
+	if (lo.pendingWrap) con.write (PENDING_WRAP);
+}
+
+void InputDisplay::hide () const {
 	con.write (VtCommand::cursor_hide());
 	con.write (VtCommand::cr());
 	con.write (VtCommand::cursor_up (lo.cursorPos.y));
@@ -25,14 +43,41 @@ void InputDisplay::hide () {
 }
 
 void InputDisplay::show () {
-	const Editor& ed = in.editor();
+	if (!refresh_layout()) [[unlikely]] {
+		con.write (VtCommand::cursor_show());
+		return;
+	}
 
-	lo = layout (ed.u8buf(), con.width(), ed.pos());
-	con.write (ed.buf());
-	if (lo.pendingWrap)
-		con.write (PENDING_WRAP);
+	displayedBufSize = in.editor().size();
+	con.write (in.editor().buf());
+	wrap_if_pending();
 
 	restore_cursor();
+}
+
+void InputDisplay::update (Input::EditType editType) {
+	switch (editType) {
+		[[likely]]
+		case Input::EditType::Append: {
+			if (!refresh_layout()) return;
+			con.write (in.editor().buf().substr (displayedBufSize));
+			wrap_if_pending();
+			displayedBufSize = in.editor().size();
+			break;
+		}
+		case Input::EditType::Cursor: {
+			const tsize_t cursorYOld = lo.cursorPos.y;
+			if (!refresh_layout()) return;
+			move_cursor (cursorYOld - lo.cursorPos.y, lo.cursorPos.x);
+			break;
+		}
+		case Input::EditType::Modify: { // just a full redraw
+			hide();
+			show();
+			break;
+		}
+		default: break;
+	}
 }
 
 InputDisplay::InputDisplay (Console& con, const Input& in) : con (con), in (in) { }

@@ -13,12 +13,17 @@ class InputDisplay {
 	const Input& in;
 
 	CursorLineLayout lo = {.rows = 1, .cursorPos = {0}, .pendingWrap = false};
+	tsize_t displayedBufSize = 0; // for incremental redraw
+	bool refresh_layout ();
 
-	void restore_cursor ();
+	void move_cursor (int dy, tsize_t col) const;
+	void restore_cursor () const;
+	void wrap_if_pending () const;
 
 public:
-	void hide ();
+	void hide () const;
 	void show ();
+	void update (Input::EditType editType);
 
 	InputDisplay (Console& con, const Input& in);
 

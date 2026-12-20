@@ -17,6 +17,7 @@ public:
 
 	void push (std::string str);
 	void write ();
+	bool pending () const noexcept { return !printQueue.empty(); }
 
 	BASED_CLASS_NO_COPY_MOVE (Output);
 };

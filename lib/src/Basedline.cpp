@@ -21,11 +21,18 @@ void Basedline::print (std::string str) {
 }
 
 void Basedline::flush () {
-	if (in.enabled)
-		inputDisplay.hide();
-	out.write();
-	if (in.enabled)
-		inputDisplay.show();
+	if (out.pending()) {
+		// If there is something to output, the input need to be fully redrawn
+		if (in.enabled)
+			inputDisplay.hide();
+		out.write();
+		if (in.enabled)
+			inputDisplay.show();
+	} else if (in.enabled) {
+		// Otherwise, do incremental input redraw
+		inputDisplay.update (in.edit_type());
+	}
+
 	con.flush();
 }
 
