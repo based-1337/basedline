@@ -47,10 +47,15 @@ OptString Input::dispatch (const InputEvent& ev) {
 
 OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 	using namespace BasedVT::InputEvent;
+	const size_t sizeOld = ed.size();
+	const size_t posOld = ed.pos();
+
 	switch (k.key) {
 		[[likely]]
 		case KeyInput::Key::CHAR: ed.accumulate (k.byte); break;
-		case KeyInput::Key::ENTER: return ed.commit();
+		case KeyInput::Key::ENTER:
+			add_edit_type (EditType::Modify);
+			return ed.commit();
 		case KeyInput::Key::LEFT:
 			if (!k.ctrl) [[likely]]
 				ed.move_prev_grapheme();
@@ -66,12 +71,23 @@ OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 		case KeyInput::Key::HOME: ed.move_begin(); break;
 		case KeyInput::Key::END: ed.move_end(); break;
 	}
+
+	if (ed.size() != sizeOld) {
+		if (ed.size() > sizeOld && posOld == sizeOld)
+			add_edit_type (EditType::Append);
+		else
+			add_edit_type (EditType::Modify);
+	} else if (ed.pos() != posOld) {
+		add_edit_type (EditType::Cursor);
+	}
+
 	return std::nullopt;
 }
 
 Inputs Input::read () {
 	Inputs ins;
 	uint8_t buf[INPUT_BUF_SIZE];
+	editType = EditType::None;
 	InputEvents evs = decode (con.read (buf));
 	for (const InputEvent& ev : evs) {
 		OptString in = dispatch (ev);

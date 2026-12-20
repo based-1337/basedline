@@ -15,6 +15,16 @@
 namespace Basedline {
 
 class Input {
+public:
+	enum class EditType : uint8_t {
+		None = 0b00,
+		Cursor = 0b01,
+		Append = 0b10,
+		Modify = 0b11
+	};
+	EditType editType;
+
+private:
 	Console& con;
 
 	enum class InputEventType {
@@ -35,11 +45,16 @@ class Input {
 	OptString dispatch (const InputEvent& ev);
 	OptString dispatch_edit (const BasedVT::InputEvent::KeyInput& k);
 
+	void add_edit_type (EditType e) noexcept {
+		editType = static_cast<EditType> (std::to_underlying (editType) | std::to_underlying (e));
+	}
+
 public:
 	bool enabled = false;
 
 	Inputs read ();
 	const Editor& editor () const noexcept { return ed; }
+	EditType edit_type () const noexcept { return editType; }
 
 	Input (Console& con);
 
