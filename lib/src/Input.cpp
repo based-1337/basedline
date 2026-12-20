@@ -56,6 +56,8 @@ OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 		case KeyInput::Key::ENTER:
 			add_edit_type (EditType::Modify);
 			return ed.commit();
+		case KeyInput::Key::BACKSPACE: ed.erase_prev_grapheme(); break;
+		case KeyInput::Key::DELETE: ed.erase_pos_grapheme(); break;
 		case KeyInput::Key::LEFT:
 			if (!k.ctrl) [[likely]]
 				ed.move_prev_grapheme();
