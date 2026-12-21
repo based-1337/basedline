@@ -12,9 +12,17 @@
 namespace Basedline {
 
 bool InputDisplay::refresh_layout () {
-	CursorLineLayout next = layout (in.editor().u8buf(), con.width(), in.editor().pos());
+	CursorLineLayout next = layout (in.editor().u8buf(), con.width(), in.editor().pos(),
+		{promptLayout.cursorPos, promptLayout.pendingWrap});
 	if (!next.rows) [[unlikely]] return false;
 	lo = next;
+	return true;
+}
+
+bool InputDisplay::refresh_prompt_layout () {
+	CursorLineLayout next = layout (prompt, con.width(), prompt.size());
+	if (!next.rows) [[unlikely]] return false;
+	promptLayout = next;
 	return true;
 }
 
@@ -48,6 +56,7 @@ void InputDisplay::show () {
 		return;
 	}
 
+	con.write ({reinterpret_cast<char*> (prompt.data()), prompt.size()});
 	displayedBufSize = in.editor().size();
 	con.write (in.editor().buf());
 	wrap_if_pending();
@@ -71,7 +80,7 @@ void InputDisplay::update (Input::EditType editType) {
 			move_cursor (cursorYOld - lo.cursorPos.y, lo.cursorPos.x);
 			break;
 		}
-		case Input::EditType::Modify: { // just a full redraw
+		case Input::EditType::Modify: { // full redraw
 			hide();
 			show();
 			break;
@@ -82,6 +91,8 @@ void InputDisplay::update (Input::EditType editType) {
 
 void InputDisplay::set_prompt (std::string_view prompt) {
 	this->prompt.assign_range (prompt);
+	refresh_prompt_layout();
+	update (Input::EditType::Modify);
 }
 
 InputDisplay::InputDisplay (Console& con, const Input& in) : con (con), in (in) { }

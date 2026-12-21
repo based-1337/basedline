@@ -108,9 +108,9 @@ ssize_t u8string_width (std::u8string_view str) {
 	return width;
 }
 
-std::vector<std::u8string_view> wrap (std::u8string_view str, size_t width) {
+std::vector<std::u8string_view> wrap (std::u8string_view str, size_t termWidth) {
 	// don't try to fit a 2-width grapheme in 1-width line
-	if (width < 2) [[unlikely]] return {};
+	if (termWidth < 2) [[unlikely]] return {};
 
 	std::vector<std::u8string_view> lines;
 	size_t pos = 0;
@@ -127,7 +127,7 @@ std::vector<std::u8string_view> wrap (std::u8string_view str, size_t width) {
 		GraphemeSize gs = grapheme_size (str, pos);
 		if (!gs.ok) break;
 
-		if (lineWidth + gs.width > width) push_line();
+		if (lineWidth + gs.width > termWidth) push_line();
 
 		lineWidth += gs.width;
 		pos += gs.byteSize;
@@ -138,14 +138,17 @@ std::vector<std::u8string_view> wrap (std::u8string_view str, size_t width) {
 	return lines;
 }
 
-CursorLineLayout layout (std::u8string_view str, size_t width, size_t cursorByteOffset) {
-	CursorLineLayout lo = {};
+CursorLineLayout layout (std::u8string_view str, size_t termWidth, size_t cursorByteOffset, LineLayoutStart start) {
+	CursorLineLayout lo = {
+		.rows = start.pos.y,
+		.pendingWrap = start.pendingWrap
+	};
 
 	// don't try to fit a 2-width grapheme in 1-width line
-	if (width < 2) [[unlikely]] return {};
+	if (termWidth < 2) [[unlikely]] return {};
 
 	size_t pos = 0;
-	size_t lineWidth = 0;
+	size_t lineWidth = start.pos.x;
 	bool cursorFound = false;
 
 	auto new_line = [&]() {
@@ -163,12 +166,12 @@ CursorLineLayout layout (std::u8string_view str, size_t width, size_t cursorByte
 		GraphemeSize gs = grapheme_size (str, pos);
 		if (!gs.ok) return {};
 
-		if (lineWidth + gs.width > width) new_line();
+		if (lineWidth + gs.width > termWidth) new_line();
 		if (!cursorFound && pos >= cursorByteOffset) place_cursor();
 
 		lineWidth += gs.width;
 
-		if (lineWidth == width) {
+		if (lineWidth == termWidth) {
 			new_line();
 			lo.pendingWrap = true;
 		} else if (gs.width > 0) {

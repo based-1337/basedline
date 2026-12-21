@@ -17,6 +17,13 @@ struct tpos_t {
 	constexpr BASED_CLASS_DEFAULT_EQUALITY (tpos_t);
 };
 
+struct LineLayoutStart {
+	tpos_t pos;
+	bool pendingWrap;
+
+	constexpr BASED_CLASS_DEFAULT_EQUALITY (LineLayoutStart);
+};
+
 struct CursorLineLayout {
 	tsize_t rows;
 	tpos_t cursorPos;

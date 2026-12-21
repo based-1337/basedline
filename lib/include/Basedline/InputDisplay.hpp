@@ -15,11 +15,13 @@ class InputDisplay {
 	Console& con;
 	const Input& in;
 
-	CursorLineLayout lo = {.rows = 1, .cursorPos = {0}, .pendingWrap = false};
+	CursorLineLayout lo = {.rows = 1};
 	tsize_t displayedBufSize = 0; // for incremental redraw
 	bool refresh_layout ();
 
 	std::u8string prompt;
+	CursorLineLayout promptLayout = {0};
+	bool refresh_prompt_layout ();
 
 	void move_cursor (int dy, tsize_t col) const;
 	void restore_cursor () const;
