@@ -22,6 +22,7 @@ class Console {
 	ScreenBuf screenBuf;
 
 	tsize_t _width = 0;
+	bool resizePending = false;
 
 #ifdef __WIN32
 	PReadConsoleInputExW ReadConsoleInputExW;
@@ -33,8 +34,9 @@ public:
 
 	ByteSpan read (ByteSpan dst);
 
-	void update_width ();
+	bool update_width ();
 	tsize_t width () const noexcept { return _width; }
+	bool resize_pending () const noexcept { return resizePending; }
 
 	Console ();
 

@@ -46,7 +46,10 @@ ByteSpan Console::read (ByteSpan dst) {
 				break;
 			}
 
-			case WINDOW_BUFFER_SIZE_EVENT: break; //TODO
+			case WINDOW_BUFFER_SIZE_EVENT:
+				resizePending = true;
+				break;
+
 			default: break;
 		}
 	}
@@ -60,7 +63,11 @@ ByteSpan Console::read (ByteSpan dst) {
 #endif
 }
 
-void Console::update_width () {
+bool Console::update_width () {
+	if (!resizePending) [[likely]] return false;
+	resizePending = false;
+	tsize_t widthOld = _width;
+
 #ifdef __WIN32
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
 	if (!GetConsoleScreenBufferInfo (ttyConf.outputConf.hOut, &csbi)) [[unlikely]]
@@ -72,6 +79,8 @@ void Console::update_width () {
 		throw std::runtime_error ("Can't get TIOCGWINSZ");
 	_width = ws.ws_col;
 #endif
+
+	return _width != widthOld;
 }
 
 Console::Console () {
@@ -80,6 +89,7 @@ Console::Console () {
 	if (!ReadConsoleInputExW)
 		throw std::runtime_error ("ReadConsoleInputExW not supported");
 #endif
+	resizePending = true;
 	update_width();
 }
 

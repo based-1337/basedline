@@ -25,8 +25,6 @@ public:
 	EditType editType;
 
 private:
-	Console& con;
-
 	enum class InputEventType {
 		Edit,
 		Autocomplete,
@@ -50,14 +48,14 @@ private:
 	}
 
 public:
+	static const size_t rawBufSize = 256;
 	bool enabled = false;
 
-	Inputs read ();
+	Inputs process (ByteSpan buf);
 	const Editor& editor () const noexcept { return ed; }
 	EditType edit_type () const noexcept { return editType; }
 
-	Input (Console& con);
-
+	Input () = default;
 	BASED_CLASS_NO_COPY_MOVE (Input);
 };
 

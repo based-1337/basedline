@@ -13,9 +13,17 @@ bool Basedline::read () {
 }
 
 Inputs Basedline::loop () {
+	uint8_t inputBuf[Input::rawBufSize];
+	ByteSpan inputBufView;
+	if (in.enabled)
+		inputBufView = con.read (inputBuf);
+
+	if (con.update_width()) ; // TODO: resize
+
 	Inputs inputs {};
 	if (in.enabled)
-		inputs = in.read();
+		inputs = in.process (inputBufView);
+
 	flush();
 	return inputs;
 }
@@ -40,6 +48,6 @@ void Basedline::flush () {
 	con.flush();
 }
 
-Basedline::Basedline () : in (con), inputDisplay (con, in), out (con) { }
+Basedline::Basedline () : inputDisplay (con, in), out (con) { }
 
 }

@@ -9,8 +9,6 @@
 
 #include "Debug.hpp"
 
-#define INPUT_BUF_SIZE 256
-
 namespace Basedline {
 
 static bool needs_flush (ByteSpan buf, uint8_t currByte) noexcept {
@@ -86,11 +84,10 @@ OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 	return std::nullopt;
 }
 
-Inputs Input::read () {
+Inputs Input::process (ByteSpan buf) {
 	Inputs ins;
-	uint8_t buf[INPUT_BUF_SIZE];
 	editType = EditType::None;
-	InputEvents evs = decode (con.read (buf));
+	InputEvents evs = decode (buf);
 	for (const InputEvent& ev : evs) {
 		OptString in = dispatch (ev);
 		if (in) ins.push_back (std::move (*in));
@@ -99,7 +96,5 @@ Inputs Input::read () {
 	//	enabled = false;
 	return ins;
 }
-
-Input::Input (Console& con) : con (con) { }
 
 }
