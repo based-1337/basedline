@@ -31,7 +31,7 @@ public:
 	void write (std::string_view str);
 	void flush ();
 
-	std::span<uint8_t> read (std::span<uint8_t> dst);
+	ByteSpan read (ByteSpan dst);
 
 	void update_width ();
 	tsize_t width () const noexcept { return _width; }

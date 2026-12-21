@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,7 @@ struct CursorLineLayout {
 	constexpr BASED_CLASS_DEFAULT_EQUALITY (CursorLineLayout);
 };
 
+using ByteSpan = std::span <uint8_t>;
 using OptString = std::optional <std::string>;
 using Inputs = std::vector <std::string>;
 

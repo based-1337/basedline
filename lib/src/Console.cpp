@@ -22,7 +22,7 @@ void Console::flush () {
 	screenBuf.flush();
 }
 
-std::span<uint8_t> Console::read (std::span<uint8_t> dst) {
+ByteSpan Console::read (ByteSpan dst) {
 #ifdef __WIN32
 	const int readSize = dst.size() / 4;
 	INPUT_RECORD inputRec[readSize];

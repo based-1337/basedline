@@ -13,13 +13,13 @@
 
 namespace Basedline {
 
-static bool needs_flush (std::span<uint8_t> buf, uint8_t currByte) noexcept {
+static bool needs_flush (ByteSpan buf, uint8_t currByte) noexcept {
 	return (buf.size() == 1 && buf[0] == '\e') // single ESC
 	    || (buf.size() == 2 && buf[0] == '\e' && currByte == '[')  // CSI entry
 	    || (buf.size() == 2 && buf[0] == '\e' && currByte == 'O'); // SS3 entry
 }
 
-Input::InputEvents Input::decode (std::span<uint8_t> buf) {
+Input::InputEvents Input::decode (ByteSpan buf) {
 	Input::InputEvents evs;
 	for (uint8_t b : buf) {
 		vtparser.feed (b);

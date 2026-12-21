@@ -41,7 +41,7 @@ private:
 	Editor ed;
 	BasedVT::Parser vtparser;
 
-	InputEvents decode (std::span<uint8_t> buf);
+	InputEvents decode (ByteSpan buf);
 	OptString dispatch (const InputEvent& ev);
 	OptString dispatch_edit (const BasedVT::InputEvent::KeyInput& k);
 
