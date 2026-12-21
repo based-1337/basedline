@@ -89,6 +89,12 @@ void InputDisplay::update (Input::EditType editType) {
 	}
 }
 
+void InputDisplay::resize () {
+	refresh_prompt_layout();
+	refresh_layout();
+	update (Input::EditType::Modify);
+}
+
 void InputDisplay::set_prompt (std::string_view prompt) {
 	this->prompt.assign_range (prompt);
 	refresh_prompt_layout();

@@ -18,7 +18,8 @@ Inputs Basedline::loop () {
 	if (in.enabled)
 		inputBufView = con.read (inputBuf);
 
-	if (con.update_width()) ; // TODO: resize
+	if (con.update_width())
+		inputDisplay.resize();
 
 	Inputs inputs {};
 	if (in.enabled)

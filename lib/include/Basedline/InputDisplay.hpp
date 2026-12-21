@@ -31,6 +31,7 @@ public:
 	void hide () const;
 	void show ();
 	void update (Input::EditType editType);
+	void resize ();
 
 	void set_prompt (std::string_view prompt);
 
