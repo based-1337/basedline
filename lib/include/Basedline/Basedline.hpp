@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 
 #include "Basedlib/Class.hpp"
 
@@ -19,6 +20,7 @@ class Basedline {
 	Output out;
 
 public:
+	void set_prompt (std::string_view prompt);
 	bool read ();
 	Inputs loop ();
 

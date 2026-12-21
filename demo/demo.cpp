@@ -4,6 +4,7 @@
 
 int main () {
 	Basedline::Basedline bl;
+	bl.set_prompt ("> ");
 
 	Basedline::Inputs allInputs;
 	bool stop = false;

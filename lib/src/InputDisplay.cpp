@@ -80,6 +80,10 @@ void InputDisplay::update (Input::EditType editType) {
 	}
 }
 
+void InputDisplay::set_prompt (std::string_view prompt) {
+	this->prompt.assign_range (prompt);
+}
+
 InputDisplay::InputDisplay (Console& con, const Input& in) : con (con), in (in) { }
 
 }

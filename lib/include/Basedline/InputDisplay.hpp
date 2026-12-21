@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+
 #include "Basedlib/Class.hpp"
 
 #include "Basedline/Console.hpp"
@@ -16,6 +19,8 @@ class InputDisplay {
 	tsize_t displayedBufSize = 0; // for incremental redraw
 	bool refresh_layout ();
 
+	std::u8string prompt;
+
 	void move_cursor (int dy, tsize_t col) const;
 	void restore_cursor () const;
 	void wrap_if_pending () const;
@@ -24,6 +29,8 @@ public:
 	void hide () const;
 	void show ();
 	void update (Input::EditType editType);
+
+	void set_prompt (std::string_view prompt);
 
 	InputDisplay (Console& con, const Input& in);
 

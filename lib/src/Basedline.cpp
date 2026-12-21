@@ -2,6 +2,10 @@
 
 namespace Basedline {
 
+void Basedline::set_prompt (std::string_view prompt) {
+	inputDisplay.set_prompt (prompt);
+}
+
 bool Basedline::read () {
 	if (in.enabled) return false;
 	in.enabled = true;
