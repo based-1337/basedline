@@ -29,7 +29,7 @@ ByteSpan Console::read (ByteSpan dst) {
 	WCHAR inputUTF16[readSize];
 	DWORD inputCount;
 
-	if (!ReadConsoleInputExW (ttyConf.inputConf.hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
+	if (!ReadConsoleInputExW (conf.input.hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
 		return {};
 	
 	int used = 0;
@@ -70,7 +70,7 @@ bool Console::update_width () {
 
 #ifdef __WIN32
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
-	if (!GetConsoleScreenBufferInfo (ttyConf.outputConf.hOut, &csbi)) [[unlikely]]
+	if (!GetConsoleScreenBufferInfo (conf.output.hOut, &csbi)) [[unlikely]]
 		throw std::runtime_error ("Can't get CSBI");
 	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 #else

@@ -49,12 +49,12 @@ struct OutputConf {
 };
 #endif
 
-struct TTYConf {
-	InputConf inputConf;
-	OutputConf outputConf;
+struct ConsoleConf {
+	InputConf input;
+	OutputConf output;
 
-	TTYConf ();
-	BASED_CLASS_NO_COPY_MOVE (TTYConf);
+	ConsoleConf ();
+	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);
 };
 
 }

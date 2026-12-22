@@ -1,4 +1,4 @@
-#include "Basedline/TTYConf.hpp"
+#include "Basedline/ConsoleConf.hpp"
 
 #include <print>
 
@@ -74,9 +74,9 @@ InputConf::~InputConf () {
 #endif
 
 #ifdef __WIN32
-TTYConf::TTYConf () : inputConf (GetStdHandle (STD_INPUT_HANDLE)), outputConf (GetStdHandle (STD_OUTPUT_HANDLE)) {}
+ConsoleConf::ConsoleConf () : input (GetStdHandle (STD_INPUT_HANDLE)), output (GetStdHandle (STD_OUTPUT_HANDLE)) {}
 #else
-TTYConf::TTYConf () {}
+ConsoleConf::ConsoleConf () {}
 #endif
 
 }

@@ -10,15 +10,15 @@
 #include "Basedline/Winwrap.hpp"
 #endif
 
+#include "Basedline/ConsoleConf.hpp"
 #include "Basedline/ScreenBuf.hpp"
-#include "Basedline/TTYConf.hpp"
 
 #include "Defs.hpp"
 
 namespace Basedline {
 
 class Console {
-	TTYConf ttyConf;
+	ConsoleConf conf;
 	ScreenBuf screenBuf;
 
 	tsize_t _width = 0;

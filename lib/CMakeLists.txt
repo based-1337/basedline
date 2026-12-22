@@ -18,11 +18,11 @@ target_compile_definitions(basedline PRIVATE
 set(BASEDLINE_SOURCES
 	Basedline.cpp
 	Console.cpp
+	ConsoleConf.cpp
 	Editor.cpp
 	Input.cpp
 	InputDisplay.cpp
 	Output.cpp
-	TTYConf.cpp
 	VtCommand.cpp
 	Width.cpp
 )
