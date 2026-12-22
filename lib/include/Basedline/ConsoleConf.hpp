@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #ifdef __WIN32
 #include "Basedline/Winwrap.hpp"
 #else
@@ -8,6 +10,8 @@
 #endif
 
 #include "Basedlib/Class.hpp"
+
+#include "Basedline/Config.hpp"
 
 namespace Basedline {
 
@@ -59,12 +63,12 @@ struct OutputConf {
 #endif
 
 struct ConsoleConf {
-	InputConf input;
+	std::optional<InputConf> input;
 	OutputConf output;
 
-	bool ok () const noexcept { return input.ok && output.ok; }
+	bool ok () const noexcept { return output.ok && (!input || input->ok); }
 
-	ConsoleConf ();
+	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);
 };
 

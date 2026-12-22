@@ -5,6 +5,7 @@
 
 #include "Basedlib/Class.hpp"
 
+#include "Basedline/Config.hpp"
 #include "Basedline/Console.hpp"
 #include "Basedline/Defs.hpp"
 #include "Basedline/Input.hpp"
@@ -14,6 +15,7 @@
 namespace Basedline {
 
 class Basedline {
+	const Config config;
 	Console con;
 	Input in;
 	InputDisplay inputDisplay;
@@ -21,13 +23,12 @@ class Basedline {
 
 public:
 	void set_prompt (std::string_view prompt);
-	bool read ();
 	Inputs loop ();
 
 	void print (std::string str);
 	void flush ();
 
-	Basedline ();
+	explicit Basedline (Config cfg = {});
 
 	BASED_CLASS_NO_COPY_MOVE (Basedline);
 };

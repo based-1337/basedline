@@ -75,7 +75,7 @@ static void handle_winch (int) noexcept {
 
 InputConf::InputConf () {
 	if (!isatty (STDIN_FILENO)) {
-		std::fputs (stderr, "stdin is not a tty\n");
+		std::fputs ("stdin is not a tty\n", stderr);
 		return;
 	}
 	if (tcgetattr (STDIN_FILENO, &save) != 0) {
@@ -130,9 +130,15 @@ OutputConf::~OutputConf () {
 #endif
 
 #ifdef __WIN32
-ConsoleConf::ConsoleConf () : input (GetStdHandle (STD_INPUT_HANDLE)), output (GetStdHandle (STD_OUTPUT_HANDLE)) {}
+ConsoleConf::ConsoleConf (const Config& config) : output (GetStdHandle (STD_OUTPUT_HANDLE)) {
+	if (config.input)
+		input.emplace (GetStdHandle (STD_INPUT_HANDLE));
+}
 #else
-ConsoleConf::ConsoleConf () {}
+ConsoleConf::ConsoleConf (const Config& config) {
+	if (config.input)
+		input.emplace ();
+}
 #endif
 
 }

@@ -23,13 +23,15 @@ void Console::flush () {
 }
 
 ByteSpan Console::read (ByteSpan dst) {
+	if (!conConf.input) [[unlikely]] return {};
+
 #ifdef __WIN32
 	const int readSize = dst.size() / 4;
 	INPUT_RECORD inputRec[readSize];
 	WCHAR inputUTF16[readSize];
 	DWORD inputCount;
 
-	if (!ReadConsoleInputExW (conf.input.hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
+	if (!ReadConsoleInputExW (conConf.input->hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
 		return {};
 	
 	int used = 0;
@@ -65,7 +67,7 @@ ByteSpan Console::read (ByteSpan dst) {
 
 bool Console::update_width () {
 #ifndef __WIN32
-	resizePending |= conf.output.consume_resize();
+	resizePending |= conConf.output.consume_resize();
 #endif
 
 	if (!resizePending) [[likely]] return false;
@@ -74,7 +76,7 @@ bool Console::update_width () {
 
 #ifdef __WIN32
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
-	if (!GetConsoleScreenBufferInfo (conf.output.hOut, &csbi)) [[unlikely]]
+	if (!GetConsoleScreenBufferInfo (conConf.output.hOut, &csbi)) [[unlikely]]
 		throw std::runtime_error ("Can't get CSBI");
 	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 #else
@@ -87,14 +89,16 @@ bool Console::update_width () {
 	return _width != widthOld;
 }
 
-Console::Console () {
+Console::Console (const Config& config) : conConf (config) {
 #ifdef __WIN32
-	ReadConsoleInputExW = GetPReadConsoleInputExW();
-	if (!ReadConsoleInputExW)
-		throw std::runtime_error ("ReadConsoleInputExW not supported");
+	if (config.input) {
+		ReadConsoleInputExW = GetPReadConsoleInputExW();
+		if (!ReadConsoleInputExW)
+			throw std::runtime_error ("ReadConsoleInputExW not supported");
+	}
 #endif
 
-	if (!conf.ok()) [[unlikely]]
+	if (!conConf.ok()) [[unlikely]]
 		throw std::runtime_error ("Console configuration failed");
 
 	resizePending = true;

@@ -10,6 +10,7 @@
 #include "Basedline/Winwrap.hpp"
 #endif
 
+#include "Basedline/Config.hpp"
 #include "Basedline/ConsoleConf.hpp"
 #include "Basedline/ScreenBuf.hpp"
 
@@ -18,7 +19,7 @@
 namespace Basedline {
 
 class Console {
-	ConsoleConf conf;
+	ConsoleConf conConf;
 	ScreenBuf screenBuf;
 
 	tsize_t _width = 0;
@@ -38,7 +39,7 @@ public:
 	tsize_t width () const noexcept { return _width; }
 	bool resize_pending () const noexcept { return resizePending; }
 
-	Console ();
+	Console (const Config& config);
 
 	BASED_CLASS_NO_COPY_MOVE (Console);
 };

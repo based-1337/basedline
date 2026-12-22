@@ -3,27 +3,22 @@
 namespace Basedline {
 
 void Basedline::set_prompt (std::string_view prompt) {
-	inputDisplay.set_prompt (prompt);
-}
-
-bool Basedline::read () {
-	if (in.enabled) return false;
-	in.enabled = true;
-	return true;
+	if (config.input)
+		inputDisplay.set_prompt (prompt);
 }
 
 Inputs Basedline::loop () {
-	uint8_t inputBuf[Input::rawBufSize];
-	ByteSpan inputBufView;
-	if (in.enabled)
-		inputBufView = con.read (inputBuf);
+	Inputs inputs = {};
 
-	if (con.update_width())
-		inputDisplay.resize();
+	if (config.input) {
+		uint8_t inputBuf[Input::rawBufSize];
+		ByteSpan inputBufView = con.read (inputBuf);
 
-	Inputs inputs {};
-	if (in.enabled)
+		if (con.update_width())
+			inputDisplay.resize();
+
 		inputs = in.process (inputBufView);
+	}
 
 	flush();
 	return inputs;
@@ -34,14 +29,15 @@ void Basedline::print (std::string str) {
 }
 
 void Basedline::flush () {
-	if (out.pending()) {
-		// If there is something to output, the input need to be fully redrawn
-		if (in.enabled)
-			inputDisplay.hide();
+	if (!config.input) {
+		// If no input, just write whatever we have
 		out.write();
-		if (in.enabled)
-			inputDisplay.show();
-	} else if (in.enabled) {
+	} else if (out.pending()) {
+		// If there is something to output, the input need to be fully redrawn
+		inputDisplay.hide();
+		out.write();
+		inputDisplay.show();
+	} else {
 		// Otherwise, do incremental input redraw
 		inputDisplay.update (in.edit_type());
 	}
@@ -49,6 +45,6 @@ void Basedline::flush () {
 	con.flush();
 }
 
-Basedline::Basedline () : inputDisplay (con, in), out (con) { }
+Basedline::Basedline (Config cfg) : config (cfg), con (config), inputDisplay (con, in), out (con) { }
 
 }

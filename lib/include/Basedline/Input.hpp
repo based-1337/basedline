@@ -49,7 +49,6 @@ private:
 
 public:
 	static const size_t rawBufSize = 256;
-	bool enabled = false;
 
 	Inputs process (ByteSpan buf);
 	const Editor& editor () const noexcept { return ed; }

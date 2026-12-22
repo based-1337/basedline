@@ -3,13 +3,12 @@
 #include <string>
 
 int main () {
-	Basedline::Basedline bl;
+	Basedline::Basedline bl ({.input = true});
 	bl.set_prompt ("> ");
 
 	Basedline::Inputs allInputs;
 	bool stop = false;
 	while (!stop) {
-		bl.read();
 		Basedline::Inputs inputs = bl.loop();
 		for (const std::string& input : inputs) {
 			if (input == "quit" || input == "exit" || input == "stop")
