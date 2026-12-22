@@ -101,8 +101,10 @@ Console::Console (const Config& config) : conConf (config) {
 	if (!conConf.ok()) [[unlikely]]
 		throw std::runtime_error ("Console configuration failed");
 
-	resizePending = true;
-	update_width();
+	if (config.input) {
+		resizePending = true;
+		update_width();
+	}
 }
 
 }

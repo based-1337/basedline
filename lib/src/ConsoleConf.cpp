@@ -107,7 +107,12 @@ bool OutputConf::consume_resize () noexcept {
 	return !widthActual.test_and_set (std::memory_order::relaxed);
 }
 
-OutputConf::OutputConf () {
+OutputConf::OutputConf (bool needSigwinch) {
+	if (!needSigwinch) {
+		ok = true;
+		return;
+	}
+
 	struct sigaction sa {};
 	sa.sa_handler = handle_winch;
 	sa.sa_flags = SA_RESTART;
@@ -135,7 +140,7 @@ ConsoleConf::ConsoleConf (const Config& config) : output (GetStdHandle (STD_OUTP
 		input.emplace (GetStdHandle (STD_INPUT_HANDLE));
 }
 #else
-ConsoleConf::ConsoleConf (const Config& config) {
+ConsoleConf::ConsoleConf (const Config& config) : output (config.input) {
 	if (config.input)
 		input.emplace ();
 }

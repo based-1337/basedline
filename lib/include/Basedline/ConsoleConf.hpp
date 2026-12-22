@@ -55,7 +55,7 @@ struct OutputConf {
 	bool consume_resize () noexcept;
 
 	bool saved = false, ok = false;
-	OutputConf ();
+	OutputConf (bool needSigwinch);
 	~OutputConf ();
 
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
