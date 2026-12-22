@@ -21,8 +21,14 @@ class Basedline {
 	InputDisplay inputDisplay;
 	Output out;
 
+	bool inputActive;
+
 public:
 	void set_prompt (std::string_view prompt);
+	void hide_input ();
+	void show_input ();
+	bool input_active () const noexcept { return inputActive; }
+
 	Inputs loop ();
 
 	void print (std::string str);

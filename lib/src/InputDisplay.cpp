@@ -43,8 +43,9 @@ void InputDisplay::wrap_if_pending () const {
 	if (lo.pendingWrap) con.write (PENDING_WRAP);
 }
 
-void InputDisplay::hide () const {
-	con.write (VtCommand::cursor_hide());
+void InputDisplay::hide (bool hideCursor) const {
+	if (hideCursor)
+		con.write (VtCommand::cursor_hide());
 	con.write (VtCommand::cr());
 	con.write (VtCommand::cursor_up (lo.cursorPos.y));
 	con.write (VtCommand::clear_from_cursor());
@@ -89,16 +90,19 @@ void InputDisplay::update (Input::EditType editType) {
 	}
 }
 
-void InputDisplay::resize () {
+void InputDisplay::resize (bool needUpdate) {
 	refresh_prompt_layout();
-	refresh_layout();
-	update (Input::EditType::Modify);
+	if (needUpdate) {
+		refresh_layout();
+		update (Input::EditType::Modify);
+	}
 }
 
-void InputDisplay::set_prompt (std::string_view prompt) {
+void InputDisplay::set_prompt (std::string_view prompt, bool needUpdate) {
 	this->prompt.assign_range (prompt);
 	refresh_prompt_layout();
-	update (Input::EditType::Modify);
+	if (needUpdate)
+		update (Input::EditType::Modify);
 }
 
 InputDisplay::InputDisplay (Console& con, const Input& in) : con (con), in (in) { }

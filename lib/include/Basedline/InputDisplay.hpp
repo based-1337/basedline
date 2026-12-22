@@ -28,12 +28,12 @@ class InputDisplay {
 	void wrap_if_pending () const;
 
 public:
-	void hide () const;
+	void hide (bool hideCursor = true) const;
 	void show ();
 	void update (Input::EditType editType);
-	void resize ();
+	void resize (bool needUpdate);
 
-	void set_prompt (std::string_view prompt);
+	void set_prompt (std::string_view prompt, bool needUpdate);
 
 	InputDisplay (Console& con, const Input& in);
 

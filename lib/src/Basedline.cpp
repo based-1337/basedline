@@ -4,7 +4,19 @@ namespace Basedline {
 
 void Basedline::set_prompt (std::string_view prompt) {
 	if (config.input)
-		inputDisplay.set_prompt (prompt);
+		inputDisplay.set_prompt (prompt, inputActive);
+}
+
+void Basedline::hide_input () {
+	if (!inputActive) return;
+	inputDisplay.hide (false);
+	inputActive = false;
+}
+
+void Basedline::show_input () {
+	if (!config.input || inputActive) return;
+	inputDisplay.show ();
+	inputActive = true;
 }
 
 Inputs Basedline::loop () {
@@ -14,10 +26,8 @@ Inputs Basedline::loop () {
 		uint8_t inputBuf[Input::rawBufSize];
 		ByteSpan inputBufView = con.read (inputBuf);
 
-		if (con.update_width())
-			inputDisplay.resize();
-
-		inputs = in.process (inputBufView);
+		if (con.update_width()) inputDisplay.resize (inputActive);
+		if (inputActive) inputs = in.process (inputBufView);
 	}
 
 	flush();
@@ -31,7 +41,7 @@ void Basedline::print (std::string str) {
 void Basedline::flush () {
 	Input::EditType et = in.consume_edit_type();
 
-	if (!config.input) {
+	if (!inputActive) {
 		// If no input, just write whatever we have
 		out.write();
 	} else if (out.pending()) {
@@ -47,6 +57,12 @@ void Basedline::flush () {
 	con.flush();
 }
 
-Basedline::Basedline (Config cfg) : config (cfg), con (config), inputDisplay (con, in), out (con) { }
+Basedline::Basedline (Config cfg) :
+	config (cfg),
+	inputActive (cfg.input),
+	con (config),
+	inputDisplay (con, in),
+	out (con)
+{ }
 
 }

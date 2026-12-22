@@ -17,6 +17,7 @@ int main () {
 		}
 	}
 
+	bl.hide_input();
 	bl.print ("All commands:\n");
 	for (const std::string& input : allInputs) {
 		bl.print (input + "\n");
