@@ -3,6 +3,7 @@
 #ifdef __WIN32
 #include "Basedline/Winwrap.hpp"
 #else
+#include <signal.h>
 #include <termios.h>
 #endif
 
@@ -15,7 +16,7 @@ struct InputConf {
 	HANDLE hIn;
 	DWORD modeSave;
 
-	bool ok = false;
+	bool saved = false, ok = false;
 	InputConf (HANDLE hIn);
 	~InputConf ();
 
@@ -27,7 +28,7 @@ struct OutputConf {
 	DWORD modeSave;
 	UINT cpSave;
 
-	bool ok = false;
+	bool saved = false, ok = false;
 	OutputConf (HANDLE hOut);
 	~OutputConf ();
 
@@ -45,6 +46,14 @@ struct InputConf {
 };
 
 struct OutputConf {
+	struct sigaction winchSave {};
+
+	bool consume_resize () noexcept;
+
+	bool saved = false, ok = false;
+	OutputConf ();
+	~OutputConf ();
+
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
 #endif
@@ -52,6 +61,8 @@ struct OutputConf {
 struct ConsoleConf {
 	InputConf input;
 	OutputConf output;
+
+	bool ok () const noexcept { return input.ok && output.ok; }
 
 	ConsoleConf ();
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);

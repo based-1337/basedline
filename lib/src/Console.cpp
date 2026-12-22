@@ -64,6 +64,10 @@ ByteSpan Console::read (ByteSpan dst) {
 }
 
 bool Console::update_width () {
+#ifndef __WIN32
+	resizePending |= conf.output.consume_resize();
+#endif
+
 	if (!resizePending) [[likely]] return false;
 	resizePending = false;
 	tsize_t widthOld = _width;
@@ -89,6 +93,10 @@ Console::Console () {
 	if (!ReadConsoleInputExW)
 		throw std::runtime_error ("ReadConsoleInputExW not supported");
 #endif
+
+	if (!conf.ok()) [[unlikely]]
+		throw std::runtime_error ("Console configuration failed");
+
 	resizePending = true;
 	update_width();
 }
