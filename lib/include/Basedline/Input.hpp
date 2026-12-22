@@ -22,7 +22,7 @@ public:
 		Append = 0b10,
 		Modify = 0b11
 	};
-	EditType editType;
+	EditType editType = EditType::None;
 
 private:
 	enum class InputEventType {
@@ -52,7 +52,7 @@ public:
 
 	Inputs process (ByteSpan buf);
 	const Editor& editor () const noexcept { return ed; }
-	EditType edit_type () const noexcept { return editType; }
+	EditType consume_edit_type () noexcept { return std::exchange (editType, EditType::None); }
 
 	Input () = default;
 	BASED_CLASS_NO_COPY_MOVE (Input);

@@ -29,6 +29,8 @@ void Basedline::print (std::string str) {
 }
 
 void Basedline::flush () {
+	Input::EditType et = in.consume_edit_type();
+
 	if (!config.input) {
 		// If no input, just write whatever we have
 		out.write();
@@ -39,7 +41,7 @@ void Basedline::flush () {
 		inputDisplay.show();
 	} else {
 		// Otherwise, do incremental input redraw
-		inputDisplay.update (in.edit_type());
+		inputDisplay.update (et);
 	}
 
 	con.flush();

@@ -86,7 +86,6 @@ OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 
 Inputs Input::process (ByteSpan buf) {
 	Inputs ins;
-	editType = EditType::None;
 	InputEvents evs = decode (buf);
 	for (const InputEvent& ev : evs) {
 		OptString in = dispatch (ev);
