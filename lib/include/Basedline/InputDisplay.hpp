@@ -34,6 +34,7 @@ public:
 	void resize (bool needUpdate);
 
 	void set_prompt (std::string_view prompt, bool needUpdate);
+	std::string_view get_prompt () const noexcept { return {reinterpret_cast<const char*> (prompt.data()), prompt.size()}; }
 
 	InputDisplay (Console& con, const Input& in);
 

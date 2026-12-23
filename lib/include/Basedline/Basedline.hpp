@@ -23,6 +23,8 @@ class Basedline {
 
 	bool inputActive;
 
+	void echo_inputs (const Inputs& inputs);
+
 public:
 	void set_prompt (std::string_view prompt);
 	void hide_input ();

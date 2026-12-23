@@ -57,7 +57,7 @@ void InputDisplay::show () {
 		return;
 	}
 
-	con.write ({reinterpret_cast<char*> (prompt.data()), prompt.size()});
+	con.write (get_prompt());
 	displayedBufSize = in.editor().size();
 	con.write (in.editor().buf());
 	wrap_if_pending();

@@ -3,7 +3,7 @@
 #include <string>
 
 int main () {
-	Basedline::Basedline bl ({.input = true});
+	Basedline::Basedline bl ({.input = true, .echo = true});
 	bl.set_prompt ("> ");
 
 	Basedline::Inputs allInputs;

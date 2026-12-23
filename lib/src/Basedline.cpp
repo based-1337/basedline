@@ -19,6 +19,11 @@ void Basedline::show_input () {
 	inputActive = true;
 }
 
+void Basedline::echo_inputs (const Inputs& inputs) {
+	for (const std::string& input : inputs)
+		print (std::format ("{}{}\n", inputDisplay.get_prompt(), input));
+}
+
 Inputs Basedline::loop () {
 	Inputs inputs = {};
 
@@ -27,7 +32,10 @@ Inputs Basedline::loop () {
 		ByteSpan inputBufView = con.read (inputBuf);
 
 		if (con.update_width()) inputDisplay.resize (inputActive);
-		if (inputActive) inputs = in.process (inputBufView);
+		if (inputActive) {
+			inputs = in.process (inputBufView);
+			if (config.echo) echo_inputs (inputs);
+		}
 	}
 
 	flush();
