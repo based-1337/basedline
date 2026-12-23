@@ -7,8 +7,6 @@
 #include "VtCommand.hpp"
 #include "Width.hpp"
 
-#define PENDING_WRAP " \r"
-
 namespace Basedline {
 
 bool InputDisplay::refresh_layout () {
@@ -40,7 +38,7 @@ void InputDisplay::restore_cursor () const {
 }
 
 void InputDisplay::wrap_if_pending () const {
-	if (lo.pendingWrap) con.write (PENDING_WRAP);
+	if (lo.pendingWrap) con.write (BL_PENDING_WRAP);
 }
 
 void InputDisplay::hide (bool hideCursor) const {

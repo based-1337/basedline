@@ -8,6 +8,8 @@
 
 #include "Basedlib/Class.hpp"
 
+#define BL_PENDING_WRAP " \r"
+
 namespace Basedline {
 
 using tsize_t = uint16_t;
