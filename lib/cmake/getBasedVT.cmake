@@ -14,7 +14,7 @@ if (NOT TARGET basedvt)
 		message(STATUS "Using BasedVT from git")
 		FetchContent_Declare(
 			basedvt
-			GIT_REPOSITORY https://gitlab.com/based1337/basedlib.git
+			GIT_REPOSITORY https://gitlab.com/based1337/basedvt.git
 			GIT_TAG        main
 			GIT_SHALLOW    TRUE
 		)
