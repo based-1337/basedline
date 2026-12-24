@@ -1,21 +1,73 @@
 #include "Basedline/Output.hpp"
 
-#define BL_MAX_PRINT_LIMIT 64
+#include "VtCommand.hpp"
+#include "Width.hpp"
 
 namespace Basedline {
+
+void Output::update_column (std::string_view str) {
+	if (!con.width()) return;
+
+	// Find the substring that begins after the last \n
+	const size_t newline = str.rfind ('\n');
+	if (newline != std::string_view::npos) {
+		str.remove_prefix (newline + 1);
+		column = 0;
+		pendingWrap = false;
+	}
+	if (str.empty()) return;
+
+	const CursorLineLayout lo = layout (
+		{reinterpret_cast <const char8_t*> (str.data()), str.size()},
+		con.width(),
+		str.size(),
+		{.pos = {column, 0}, .pendingWrap = pendingWrap}
+	);
+	if (!lo.rows) [[unlikely]] return;
+
+	column = lo.cursorPos.x;
+	pendingWrap = lo.pendingWrap;
+}
+
+std::string_view Output::resume_line (std::string_view str) {
+	if (!forcedNewline || str.empty()) return str;
+
+	if (str.front() == '\n') {
+		str.remove_prefix (1);
+		column = 0;
+	} else if (column > 0) {
+		con.write (VtCommand::cursor_up (1));
+		con.write (VtCommand::cursor_to_col (column));
+	}
+
+	pendingWrap = false;
+	forcedNewline = false;
+	return str;
+}
 
 void Output::push (std::string str) {
 	printQueue.push (std::move (str));
 }
 
 void Output::write () {
-	if (printQueue.empty()) return;
+	while (!printQueue.empty()) {
+		std::string str = std::move (printQueue.pop().value());
+		std::string_view view = resume_line (str);
+		if (view.empty()) continue;
 
-	size_t printed = 0;
-	do {
-		con.write (printQueue.pop().value());
-		printed++;
-	} while (!printQueue.empty() && printed < BL_MAX_PRINT_LIMIT);
+		update_column (view);
+		con.write (view);
+	}
+}
+
+void Output::finish_line () {
+	if (forcedNewline) return;
+
+	if (pendingWrap) con.write (BL_PENDING_WRAP);
+	else if (column > 0) con.write (BL_FORCE_NEWLINE);
+	else return;
+
+	forcedNewline = true;
 }
 
 Output::Output (Console& con) : con (con) { }

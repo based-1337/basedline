@@ -56,6 +56,7 @@ void Basedline::flush () {
 		// If there is something to output, the input need to be fully redrawn
 		inputDisplay.hide();
 		out.write();
+		out.finish_line();
 		inputDisplay.show();
 	} else {
 		// Otherwise, do incremental input redraw

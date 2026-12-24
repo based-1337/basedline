@@ -9,6 +9,7 @@
 #include "Basedlib/Class.hpp"
 
 #define BL_PENDING_WRAP " \r"
+#define BL_FORCE_NEWLINE "\r\n"
 
 namespace Basedline {
 

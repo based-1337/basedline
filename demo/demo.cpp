@@ -6,6 +6,8 @@ int main () {
 	Basedline::Basedline bl ({.input = true, .echo = true});
 	bl.set_prompt ("> ");
 
+	bl.print ("No newline");
+
 	Basedline::Inputs allInputs;
 	bool stop = false;
 	while (!stop) {

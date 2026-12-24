@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+
 #include "Basedlib/Class.hpp"
 #include "Basedlib/Container/ThreadSafeQueue.hpp"
 
@@ -12,12 +15,23 @@ class Output {
 
 	Basedlib::ThreadSafeQueue<std::string> printQueue;
 
+	tsize_t column = 0;
+	bool pendingWrap = false;
+	// True if we moved the cursor to new line to display input
+	// when the last output did not end with \n
+	bool forcedNewline = false;
+
+	void update_column (std::string_view str);
+	std::string_view resume_line (std::string_view str);
+
 public:
 	Output (Console& con);
 
 	void push (std::string str);
 	void write ();
 	bool pending () const noexcept { return !printQueue.empty(); }
+
+	void finish_line (); // Move cursor to new line to display input
 
 	BASED_CLASS_NO_COPY_MOVE (Output);
 };
