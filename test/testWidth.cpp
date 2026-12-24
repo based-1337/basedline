@@ -12,8 +12,8 @@
 namespace Basedline {
 int grapheme_width (std::u8string_view u8bytes);
 ssize_t u8string_width (std::u8string_view u8str);
-std::vector<std::u8string_view> wrap (std::u8string_view str, size_t width);
-CursorLineLayout layout (std::u8string_view str, size_t width, size_t cursorByteOffset);
+std::vector<std::u8string_view> wrap (std::u8string_view str, std::size_t width);
+CursorLineLayout layout (std::u8string_view str, std::size_t width, std::size_t cursorByteOffset);
 }
 
 using namespace Basedtest;
@@ -31,14 +31,14 @@ int u8string_width (const std::u8string_view& str) {
 struct Wrap {
 	using Lines = Basedlib::StaticVector<std::u8string_view, 8>;
 	std::u8string_view str;
-	size_t width;
+	std::size_t width;
 };
 Wrap::Lines wrap (const Wrap& w) {
 	return Wrap::Lines (Basedline::wrap (w.str, w.width));
 }
 
 struct Layout : public Wrap {
-	size_t cursorByteOffset;
+	std::size_t cursorByteOffset;
 };
 Basedline::CursorLineLayout layout (const Layout& lo) {
 	return Basedline::layout (lo.str, lo.width, lo.cursorByteOffset);

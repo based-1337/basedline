@@ -45,8 +45,8 @@ OptString Input::dispatch (const InputEvent& ev) {
 
 OptString Input::dispatch_edit (const BasedVT::InputEvent::KeyInput& k) {
 	using namespace BasedVT::InputEvent;
-	const size_t sizeOld = ed.size();
-	const size_t posOld = ed.pos();
+	const std::size_t sizeOld = ed.size();
+	const std::size_t posOld = ed.pos();
 
 	switch (k.key) {
 		[[likely]]

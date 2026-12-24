@@ -7,8 +7,8 @@
 namespace Basedline {
 
 class ScreenBuf {
-	const size_t defaultSize = 1024;
-	const size_t maxSize = 16 * defaultSize;
+	const std::size_t defaultSize = 1024;
+	const std::size_t maxSize = 16 * defaultSize;
 	std::string buf;
 
 public:

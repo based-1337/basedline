@@ -26,7 +26,7 @@ void Editor::accumulate (char8_t byte) {
 
 	acc.emplace_back (byte);
 	uint_least32_t cp = GRAPHEME_INVALID_CODEPOINT;
-	size_t processed = grapheme_decode_utf8 (acc.data(), acc.size(), &cp);
+	std::size_t processed = grapheme_decode_utf8 (acc.data(), acc.size(), &cp);
 
 	if (cp == GRAPHEME_INVALID_CODEPOINT) {
 		if (processed <= acc.size()) // invalid
@@ -53,9 +53,9 @@ void Editor::move_next_grapheme () noexcept {
 void Editor::move_prev_grapheme () noexcept {
 	acc.clear();
 	if (at_begin()) [[unlikely]] return;
-	size_t i = 0;
+	std::size_t i = 0;
 	do {
-		size_t new_pos_next = i + grapheme_next_character_break_utf8 (chbuf_at (i), SIZE_MAX);
+		std::size_t new_pos_next = i + grapheme_next_character_break_utf8 (chbuf_at (i), SIZE_MAX);
 		if (new_pos_next == _pos) {
 			_pos = i;
 			break;
@@ -87,9 +87,9 @@ void Editor::move_prev_word () noexcept {
 	acc.clear();
 	if (at_begin()) [[unlikely]] return;
 	do {
-		size_t i = 0;
+		std::size_t i = 0;
 		do {
-			size_t new_pos_next = i + grapheme_next_word_break_utf8 (chbuf_at (i), SIZE_MAX);
+			std::size_t new_pos_next = i + grapheme_next_word_break_utf8 (chbuf_at (i), SIZE_MAX);
 			if (new_pos_next >= _pos) {
 				_pos = i;
 				break;
@@ -113,7 +113,7 @@ void Editor::erase_pos_grapheme () noexcept {
 	acc.clear();
 	if (at_end()) [[unlikely]] return;
 
-	const size_t pos_save = _pos;
+	const std::size_t pos_save = _pos;
 	move_next_grapheme();
 	_buf.erase (pos_save, _pos - pos_save);
 	_pos = pos_save;
@@ -123,7 +123,7 @@ void Editor::erase_prev_grapheme () noexcept {
 	acc.clear();
 	if (at_begin()) [[unlikely]] return;
 
-	const size_t pos_save = _pos;
+	const std::size_t pos_save = _pos;
 	move_prev_grapheme();
 	_buf.erase (_pos, pos_save - _pos);
 }
@@ -132,7 +132,7 @@ void Editor::erase_pos_word () noexcept {
 	acc.clear();
 	if (at_end()) [[unlikely]] return;
 
-	const size_t pos_save = _pos;
+	const std::size_t pos_save = _pos;
 	move_next_word();
 	_buf.erase (pos_save, _pos - pos_save);
 	_pos = pos_save;
@@ -142,7 +142,7 @@ void Editor::erase_prev_word () noexcept {
 	acc.clear();
 	if (at_begin()) [[unlikely]] return;
 
-	const size_t pos_save = _pos;
+	const std::size_t pos_save = _pos;
 	move_prev_word();
 	_buf.erase (_pos, pos_save - _pos);
 }
@@ -162,7 +162,7 @@ void Editor::erase_pos_to_end () noexcept {
 	_buf.erase (_pos);
 }
 
-std::span<const char8_t> Editor::grapheme_at (size_t byte_offset) const noexcept {
+std::span<const char8_t> Editor::grapheme_at (std::size_t byte_offset) const noexcept {
 	return {
 		chbuf_at_u8 (byte_offset),
 		grapheme_next_character_break_utf8 (chbuf_at (byte_offset), SIZE_MAX)

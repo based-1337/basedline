@@ -9,7 +9,7 @@ void Output::update_column (std::string_view str) {
 	if (!con.width()) return;
 
 	// Find the substring that begins after the last \n
-	const size_t newline = str.rfind ('\n');
+	const std::size_t newline = str.rfind ('\n');
 	if (newline != std::string_view::npos) {
 		str.remove_prefix (newline + 1);
 		column = 0;

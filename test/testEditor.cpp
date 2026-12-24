@@ -720,7 +720,7 @@ BT_SCENARIO_TEST (test_ed_erase_pos_prev_grapheme) {
 	Editor ed;
 
 	ed.insert (u8"Aы©界𒁲ée\u0301€😀");
-	for (size_t i = 0; i < 5; i++)
+	for (std::size_t i = 0; i < 5; i++)
 		ed.move_prev_grapheme();
 	BT_ASSERT_EQ (ed.u8buf_tail(), u8"𒁲ée\u0301€😀");
 
@@ -908,7 +908,7 @@ BT_SCENARIO_TEST (test_ed_erase_ignored_reset_acc) {
 #pragma diag_suppress 3158
 #endif
 
-template <size_t N>
+template <std::size_t N>
 using utf8arr = std::array<int, N>;
 
 BT_SCENARIO_TEST (test_ed_grapheme_at) {
