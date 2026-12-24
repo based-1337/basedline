@@ -40,6 +40,7 @@ public:
 
 	void finish_line (); // Move cursor to new line to display input
 	void reset_output_cursor () noexcept;
+	void resize ();
 
 	BASED_CLASS_NO_COPY_MOVE (Output);
 };

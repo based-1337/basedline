@@ -38,7 +38,7 @@ Inputs Basedline::loop () {
 
 		if (con.update_width()) {
 			inputDisplay.resize (inputActive);
-			out.reset_output_cursor();
+			out.resize();
 		}
 		if (inputActive) {
 			inputs = in.process (inputBufView);

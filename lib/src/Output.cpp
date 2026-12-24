@@ -81,6 +81,12 @@ void Output::reset_output_cursor () noexcept {
 	forcedNewline = false;
 }
 
+void Output::resize () {
+	if (!forcedNewline && (column > 0 || pendingWrap))
+		con.write (BL_FORCE_NEWLINE);
+	reset_output_cursor();
+}
+
 Output::Output (Console& con) : con (con) { }
 
 }
