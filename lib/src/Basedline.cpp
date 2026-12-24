@@ -15,6 +15,7 @@ void Basedline::hide_input () {
 
 void Basedline::show_input () {
 	if (!config.input || inputActive) return;
+	out.finish_line();
 	inputDisplay.show ();
 	inputActive = true;
 }
