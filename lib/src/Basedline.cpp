@@ -20,8 +20,12 @@ void Basedline::show_input () {
 }
 
 void Basedline::echo_inputs (const Inputs& inputs) {
-	for (const std::string& input : inputs)
-		print (std::format ("{}{}\n", inputDisplay.get_prompt(), input));
+	for (const std::string& input : inputs) {
+		out.push ({
+			.str = std::format ("{}{}\n", inputDisplay.get_prompt(), input),
+			.forceStartNewline = true
+		});
+	}
 }
 
 Inputs Basedline::loop () {
@@ -31,7 +35,10 @@ Inputs Basedline::loop () {
 		uint8_t inputBuf[Input::rawBufSize];
 		ByteSpan inputBufView = con.read (inputBuf);
 
-		if (con.update_width()) inputDisplay.resize (inputActive);
+		if (con.update_width()) {
+			inputDisplay.resize (inputActive);
+			out.reset_output_cursor();
+		}
 		if (inputActive) {
 			inputs = in.process (inputBufView);
 			if (config.echo) echo_inputs (inputs);
@@ -43,7 +50,7 @@ Inputs Basedline::loop () {
 }
 
 void Basedline::print (std::string str) {
-	out.push (std::move (str));
+	out.push ({.str = std::move (str)});
 }
 
 void Basedline::flush () {

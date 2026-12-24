@@ -11,9 +11,16 @@
 namespace Basedline {
 
 class Output {
+public:
+	struct Message {
+		std::string str;
+		bool forceStartNewline = false;
+	};
+
+private:
 	Console& con;
 
-	Basedlib::ThreadSafeQueue<std::string> printQueue;
+	Basedlib::ThreadSafeQueue<Message> printQueue;
 
 	tsize_t column = 0;
 	bool pendingWrap = false;
@@ -27,11 +34,12 @@ class Output {
 public:
 	Output (Console& con);
 
-	void push (std::string str);
+	void push (Message msg);
 	void write ();
 	bool pending () const noexcept { return !printQueue.empty(); }
 
 	void finish_line (); // Move cursor to new line to display input
+	void reset_output_cursor () noexcept;
 
 	BASED_CLASS_NO_COPY_MOVE (Output);
 };

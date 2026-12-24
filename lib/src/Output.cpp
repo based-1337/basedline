@@ -45,14 +45,19 @@ std::string_view Output::resume_line (std::string_view str) {
 	return str;
 }
 
-void Output::push (std::string str) {
-	printQueue.push (std::move (str));
+void Output::push (Message msg) {
+	printQueue.push (std::move (msg));
 }
 
 void Output::write () {
 	while (!printQueue.empty()) {
-		std::string str = std::move (printQueue.pop().value());
-		std::string_view view = resume_line (str);
+		Message msg = std::move (printQueue.pop().value());
+		if (msg.forceStartNewline) {
+			finish_line();
+			reset_output_cursor();
+		}
+
+		std::string_view view = resume_line (msg.str);
 		if (view.empty()) continue;
 
 		update_column (view);
@@ -68,6 +73,12 @@ void Output::finish_line () {
 	else return;
 
 	forcedNewline = true;
+}
+
+void Output::reset_output_cursor () noexcept {
+	column = 0;
+	pendingWrap = false;
+	forcedNewline = false;
 }
 
 Output::Output (Console& con) : con (con) { }
