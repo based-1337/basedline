@@ -43,15 +43,18 @@ private:
 	OptString dispatch (const InputEvent& ev);
 	OptString dispatch_edit (const BasedVT::InputEvent::KeyInput& k);
 
+	std::string streamBuf = {}; // non-interactive mode
+
 	void add_edit_type (EditType e) noexcept {
 		editType = static_cast<EditType> (std::to_underlying (editType) | std::to_underlying (e));
 	}
 
 public:
 	static const std::size_t rawBufSize = 256;
-
-	Inputs process (ByteSpan buf);
 	const Editor& editor () const noexcept { return ed; }
+
+	Inputs process (ByteSpan buf); // interactive mode
+	Inputs process_stream (ByteSpan buf, bool eof); // non-interactive mode
 	EditType consume_edit_type () noexcept { return std::exchange (editType, EditType::None); }
 
 	Input () = default;

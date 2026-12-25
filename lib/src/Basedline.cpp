@@ -1,20 +1,22 @@
 #include "Basedline/Basedline.hpp"
 
+#include "Debug.hpp"
+
 namespace Basedline {
 
 void Basedline::set_prompt (std::string_view prompt) {
-	if (config.input)
+	if (con.interactive())
 		inputDisplay.set_prompt (prompt, inputActive);
 }
 
 void Basedline::hide_input () {
-	if (!inputActive) return;
+	if (!inputActive || !con.interactive()) return;
 	inputDisplay.hide (false);
 	inputActive = false;
 }
 
 void Basedline::show_input () {
-	if (!config.input || inputActive) return;
+	if (!config.input || inputActive || !con.interactive()) return;
 	out.finish_line();
 	inputDisplay.show ();
 	inputActive = true;
@@ -36,13 +38,17 @@ Inputs Basedline::loop () {
 		uint8_t inputBuf[Input::rawBufSize];
 		ByteSpan inputBufView = con.read (inputBuf);
 
-		if (con.update_width()) {
-			inputDisplay.resize (inputActive);
-			out.resize();
-		}
-		if (inputActive) {
-			inputs = in.process (inputBufView);
-			if (config.echo) echo_inputs (inputs);
+		if (con.interactive()) {
+			if (con.update_width()) {
+				inputDisplay.resize (inputActive);
+				out.resize();
+			}
+			if (inputActive) {
+				inputs = in.process (inputBufView);
+				if (config.echo) echo_inputs (inputs);
+			}
+		} else {
+			inputs = in.process_stream (inputBufView, con.input_eof());
 		}
 	}
 
@@ -57,7 +63,7 @@ void Basedline::print (std::string str) {
 void Basedline::flush () {
 	Input::EditType et = in.consume_edit_type();
 
-	if (!inputActive) {
+	if (!con.interactive() || !inputActive) {
 		// If no input, just write whatever we have
 		out.write();
 	} else if (out.pending()) {

@@ -21,7 +21,7 @@ class Basedline {
 	InputDisplay inputDisplay;
 	Output out;
 
-	bool inputActive;
+	bool inputActive; // Toggled by hide_input() / show_input()
 
 	void echo_inputs (const Inputs& inputs);
 

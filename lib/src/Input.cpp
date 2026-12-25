@@ -91,8 +91,31 @@ Inputs Input::process (ByteSpan buf) {
 		OptString in = dispatch (ev);
 		if (in) ins.push_back (std::move (*in));
 	}
-	//if (!ins.empty())
-	//	enabled = false;
+	return ins;
+}
+
+Inputs Input::process_stream (ByteSpan buf, bool eof) {
+	Inputs ins;
+	std::string_view str = {reinterpret_cast<const char*> (buf.data()), buf.size()};
+
+	auto emit_input = [&]() { ins.push_back (std::exchange (streamBuf, {})); };
+
+	while (!str.empty()) {
+		const std::size_t newline = str.find ('\n');
+		if (newline == std::string_view::npos) {
+			streamBuf.append (str);
+			break;
+		}
+
+		streamBuf.append (str.substr (0, newline));
+		if (streamBuf.ends_with ('\r')) streamBuf.pop_back();
+
+		emit_input();
+		str.remove_prefix (newline + 1);
+	}
+
+	if (eof && !streamBuf.empty()) emit_input();
+
 	return ins;
 }
 
