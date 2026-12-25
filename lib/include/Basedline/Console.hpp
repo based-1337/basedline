@@ -25,8 +25,12 @@ class Console {
 	tsize_t _width = 0;
 	bool resizePending = false;
 
+	bool eof = false;
+
 #ifdef __WIN32
 	PReadConsoleInputExW ReadConsoleInputExW;
+#else
+	bool poll_input (); // Return true if stdin is ready for read(), including EOF
 #endif
 
 public:
@@ -34,6 +38,8 @@ public:
 	void flush ();
 
 	ByteSpan read (ByteSpan dst);
+	bool interactive () const noexcept { return conConf.input && conConf.input->interactive; }
+	bool input_eof () const noexcept { return eof; }
 
 	bool update_width ();
 	tsize_t width () const noexcept { return _width; }

@@ -19,6 +19,7 @@ namespace Basedline {
 struct InputConf {
 	HANDLE hIn;
 	DWORD modeSave;
+	static constexpr bool interactive = true;
 
 	bool saved = false, ok = false;
 	InputConf (HANDLE hIn);
@@ -41,6 +42,7 @@ struct OutputConf {
 #else
 struct InputConf {
 	termios save;
+	bool interactive;
 
 	bool saved = false, ok = false;
 	InputConf ();

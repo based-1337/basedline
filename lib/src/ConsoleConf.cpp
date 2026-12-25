@@ -74,10 +74,13 @@ static void handle_winch (int) noexcept {
 }
 
 InputConf::InputConf () {
-	if (!isatty (STDIN_FILENO)) {
-		std::fputs ("stdin is not a tty\n", stderr);
+	interactive = isatty (STDIN_FILENO);
+	if (!interactive) {
+		if (errno == ENOTTY) ok = true;
+		else std::perror ("isatty");
 		return;
 	}
+
 	if (tcgetattr (STDIN_FILENO, &save) != 0) {
 		std::perror ("tcgetattr");
 		return;

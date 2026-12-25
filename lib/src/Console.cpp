@@ -5,6 +5,7 @@
 #ifdef __WIN32
 #include <io.h>
 #else
+#include <poll.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 #endif
@@ -22,8 +23,26 @@ void Console::flush () {
 	screenBuf.flush();
 }
 
+#ifndef __WIN32
+bool Console::poll_input () {
+	struct pollfd pfd = { .fd = STDIN_FILENO, .events = POLLIN, .revents = 0 };
+	const int rc = poll (&pfd, 1, 0);
+	if (rc == 0) return false;
+
+	if (rc < 0) [[unlikely]] {
+		if (errno == EINTR) return false;
+		throw std::runtime_error ("poll() failed for stdin");
+	}
+	
+	if (pfd.revents & (POLLERR | POLLNVAL)) [[unlikely]]
+		throw std::runtime_error ("Invalid stdin");
+	
+	return (pfd.revents & (POLLIN | POLLHUP));
+}
+#endif
+
 ByteSpan Console::read (ByteSpan dst) {
-	if (!conConf.input) [[unlikely]] return {};
+	if (!conConf.input || eof || dst.empty()) [[unlikely]] return {};
 
 #ifdef __WIN32
 	const int readSize = dst.size() / 4;
@@ -60,8 +79,17 @@ ByteSpan Console::read (ByteSpan dst) {
 	int len = WideCharToMultiByte (CP_UTF8, 0, inputUTF16, used, reinterpret_cast<LPSTR> (dst.data()), static_cast<int> (dst.size()), nullptr, nullptr);
 	return dst.first (len);
 #else
-	int read = ::read (STDIN_FILENO, dst.data(), dst.size());
-	return dst.first (read > 0 ? read : 0);
+	const bool interactive = conConf.input->interactive;
+	if (!interactive && !poll_input()) return {};
+
+	const ssize_t n = ::read (STDIN_FILENO, dst.data(), dst.size());
+	if (n < 0) [[unlikely]] {
+		if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) return {};
+		throw std::runtime_error ("read() failed for stdin");
+	}
+	if (!interactive && n == 0) eof = true;
+
+	return dst.first (static_cast<std::size_t> (n));
 #endif
 }
 
@@ -101,7 +129,7 @@ Console::Console (const Config& config) : conConf (config) {
 	if (!conConf.ok()) [[unlikely]]
 		throw std::runtime_error ("Console configuration failed");
 
-	if (config.input) {
+	if (interactive()) {
 		resizePending = true;
 		update_width();
 	}

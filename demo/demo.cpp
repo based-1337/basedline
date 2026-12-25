@@ -13,7 +13,7 @@ using Duration = std::chrono::milliseconds;
 void test_printer (std::stop_token stop, Basedline::Basedline& bl, Duration timing, bool newline, int n) {
 	std::binary_semaphore sem {0};
 	std::stop_callback cb (stop, [&sem] { sem.release(); });
-	static int i = 0;
+	int i = 0;
 	while (!stop.stop_requested()) {
 		bl.print (std::move (std::format ("test {} {}{}", n, i++, newline ? "\n" : "")));
 		sem.try_acquire_for (timing);
@@ -30,8 +30,8 @@ int main () {
 	Basedline::Inputs allInputs;
 
 	{
-		std::jthread printingThread1 (make_printer (bl, 300ms, false, 1));
-		std::jthread printingThread2 (make_printer (bl, 500ms, true, 2));
+		std::jthread printingThread1 (make_printer (bl, 500ms, false, 1));
+		std::jthread printingThread2 (make_printer (bl, 1s, true, 2));
 		std::jthread printingThread3 (make_printer (bl, 2s, false, 3));
 
 		bool stop = false;
