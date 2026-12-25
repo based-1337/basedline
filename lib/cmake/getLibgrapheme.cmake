@@ -16,7 +16,7 @@ ExternalProject_Add(
 	BUILD_COMMAND
 		bash -lc "cd '<SOURCE_DIR>' && MAKEFLAGS= make --silent"
 	INSTALL_COMMAND
-		bash -lc "cd '<SOURCE_DIR>' && MAKEFLAGS= make --silent install PREFIX='<INSTALL_DIR>'"
+		bash -lc "cd '<SOURCE_DIR>' && MAKEFLAGS= make --silent install PREFIX='<INSTALL_DIR>' LDCONFIG=''"
 	BUILD_BYPRODUCTS <SOURCE_DIR>/${LG_LIB_FILE}
 	INSTALL_BYPRODUCTS <INSTALL_DIR>/lib/${LG_LIB_FILE}
 )
