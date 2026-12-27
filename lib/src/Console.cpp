@@ -95,7 +95,8 @@ ByteSpan Console::read (ByteSpan dst) {
 
 bool Console::update_width () {
 #ifndef __WIN32
-	resizePending |= conConf.output.consume_resize();
+	if (!conConf.input) [[unlikely]] return false;
+	resizePending |= conConf.input->consume_resize();
 #endif
 
 	if (!resizePending) [[likely]] return false;

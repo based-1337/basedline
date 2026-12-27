@@ -41,10 +41,15 @@ struct OutputConf {
 };
 #else
 struct InputConf {
-	termios save;
-	bool interactive;
+	termios termiosSave;
+	struct sigaction winchSave {};
 
-	bool saved = false, ok = false;
+	bool interactive;
+	bool termiosSaved = false, winchSaved = false;
+	bool ok = false;
+
+	bool consume_resize () noexcept;
+
 	InputConf ();
 	~InputConf ();
 
@@ -52,13 +57,8 @@ struct InputConf {
 };
 
 struct OutputConf {
-	struct sigaction winchSave {};
-
-	bool consume_resize () noexcept;
-
-	bool saved = false, ok = false;
-	OutputConf (bool needSigwinch);
-	~OutputConf ();
+	bool ok = false;
+	OutputConf ();
 
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };

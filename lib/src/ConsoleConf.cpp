@@ -81,13 +81,13 @@ InputConf::InputConf () {
 		return;
 	}
 
-	if (tcgetattr (STDIN_FILENO, &save) != 0) {
+	if (tcgetattr (STDIN_FILENO, &termiosSave) != 0) {
 		std::perror ("tcgetattr");
 		return;
 	}
+	termiosSaved = true;
 
-	saved = true;
-	termios cfg = save;
+	termios cfg = termiosSave;
 	cfg.c_lflag &= ~(ICANON | ISIG | ECHO);
 	cfg.c_iflag &= ~(IXON);
 	cfg.c_cc[VMIN] = 0;
@@ -95,24 +95,6 @@ InputConf::InputConf () {
 
 	if (tcsetattr (STDIN_FILENO, TCSAFLUSH, &cfg) != 0) {
 		std::perror ("tcsetattr");
-		return;
-	}
-	ok = true;
-}
-
-InputConf::~InputConf () {
-	if (!saved) return;
-	if (tcsetattr (STDIN_FILENO, TCSANOW, &save) != 0)
-		std::perror ("tcsetattr");
-}
-
-bool OutputConf::consume_resize () noexcept {
-	return !widthActual.test_and_set (std::memory_order::relaxed);
-}
-
-OutputConf::OutputConf (bool needSigwinch) {
-	if (!needSigwinch) {
-		ok = true;
 		return;
 	}
 
@@ -125,15 +107,29 @@ OutputConf::OutputConf (bool needSigwinch) {
 		std::perror ("sigaction");
 		return;
 	}
+	winchSaved = true;
 
-	saved = true;
 	ok = true;
 }
 
-OutputConf::~OutputConf () {
-	if (!saved) return;
-	if (sigaction (SIGWINCH, &winchSave, nullptr) != 0)
-		std::perror ("sigaction");
+bool InputConf::consume_resize () noexcept {
+	return !widthActual.test_and_set (std::memory_order::relaxed);
+}
+
+InputConf::~InputConf () {
+	if (termiosSaved) {
+		if (tcsetattr (STDIN_FILENO, TCSANOW, &termiosSave) != 0)
+			std::perror ("tcsetattr");
+	}
+	
+	if (winchSaved) {
+		if (sigaction (SIGWINCH, &winchSave, nullptr) != 0)
+			std::perror ("sigaction");
+	}
+}
+
+OutputConf::OutputConf () {
+	ok = true;
 }
 #endif
 
@@ -143,7 +139,7 @@ ConsoleConf::ConsoleConf (const Config& config) : output (GetStdHandle (STD_OUTP
 		input.emplace (GetStdHandle (STD_INPUT_HANDLE));
 }
 #else
-ConsoleConf::ConsoleConf (const Config& config) : output (config.input) {
+ConsoleConf::ConsoleConf (const Config& config) {
 	if (config.input)
 		input.emplace ();
 }
