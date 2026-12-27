@@ -42,7 +42,7 @@ bool Console::poll_input () {
 #endif
 
 ByteSpan Console::read (ByteSpan dst) {
-	if (!conConf.input || eof || dst.empty()) [[unlikely]] return {};
+	if (!conConf.stdinConf || eof || dst.empty()) [[unlikely]] return {};
 
 #ifdef __WIN32
 	const int readSize = dst.size() / 4;
@@ -50,7 +50,7 @@ ByteSpan Console::read (ByteSpan dst) {
 	WCHAR inputUTF16[readSize];
 	DWORD inputCount;
 
-	if (!ReadConsoleInputExW (conConf.input->hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
+	if (!ReadConsoleInputExW (conConf.stdinConf->hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
 		return {};
 	
 	int used = 0;
@@ -79,7 +79,7 @@ ByteSpan Console::read (ByteSpan dst) {
 	int len = WideCharToMultiByte (CP_UTF8, 0, inputUTF16, used, reinterpret_cast<LPSTR> (dst.data()), static_cast<int> (dst.size()), nullptr, nullptr);
 	return dst.first (len);
 #else
-	const bool interactive = conConf.input->interactive;
+	const bool interactive = conConf.stdinConf->interactive;
 	if (!interactive && !poll_input()) return {};
 
 	const ssize_t n = ::read (STDIN_FILENO, dst.data(), dst.size());
@@ -95,8 +95,8 @@ ByteSpan Console::read (ByteSpan dst) {
 
 bool Console::update_width () {
 #ifndef __WIN32
-	if (!conConf.input) [[unlikely]] return false;
-	resizePending |= conConf.input->consume_resize();
+	if (!conConf.stdinConf) [[unlikely]] return false;
+	resizePending |= conConf.stdinConf->consume_resize();
 #endif
 
 	if (!resizePending) [[likely]] return false;
@@ -105,7 +105,7 @@ bool Console::update_width () {
 
 #ifdef __WIN32
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
-	if (!GetConsoleScreenBufferInfo (conConf.output.hOut, &csbi)) [[unlikely]]
+	if (!GetConsoleScreenBufferInfo (conConf.stdoutConf.hOut, &csbi)) [[unlikely]]
 		throw std::runtime_error ("Can't get CSBI");
 	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 #else

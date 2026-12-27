@@ -5,6 +5,7 @@
 #ifdef __WIN32
 #include "Basedline/Winwrap.hpp"
 #else
+#include <cstdio>
 #include <signal.h>
 #include <termios.h>
 #endif
@@ -57,18 +58,23 @@ struct InputConf {
 };
 
 struct OutputConf {
-	bool ok = false;
-	OutputConf ();
+	FILE* stream;
 
+	bool tty = false;
+	bool ok = false;
+
+	OutputConf (FILE* stream);
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
 #endif
 
 struct ConsoleConf {
-	std::optional<InputConf> input;
-	OutputConf output;
+	std::optional<InputConf> stdinConf;
+	OutputConf stdoutConf, stderrConf;
 
-	bool ok () const noexcept { return output.ok && (!input || input->ok); }
+	FILE* displayStream = nullptr;
+
+	bool ok () const noexcept { return stdoutConf.ok && stderrConf.ok && (!stdinConf || stdinConf->ok); }
 
 	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);

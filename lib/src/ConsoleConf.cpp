@@ -128,20 +128,24 @@ InputConf::~InputConf () {
 	}
 }
 
-OutputConf::OutputConf () {
-	ok = true;
+OutputConf::OutputConf (FILE* stream) : stream (stream) {
+	tty = isatty (fileno (stream));
+	if (!tty) {
+		if (errno == ENOTTY) ok = true;
+		else std::perror ("isatty");
+	}
 }
 #endif
 
 #ifdef __WIN32
-ConsoleConf::ConsoleConf (const Config& config) : output (GetStdHandle (STD_OUTPUT_HANDLE)) {
+ConsoleConf::ConsoleConf (const Config& config) : stdoutConf (GetStdHandle (STD_OUTPUT_HANDLE)) {
 	if (config.input)
-		input.emplace (GetStdHandle (STD_INPUT_HANDLE));
+		stdinConf.emplace (GetStdHandle (STD_INPUT_HANDLE));
 }
 #else
-ConsoleConf::ConsoleConf (const Config& config) {
+ConsoleConf::ConsoleConf (const Config& config) : stdoutConf (stdout), stderrConf (stderr) {
 	if (config.input)
-		input.emplace ();
+		stdinConf.emplace ();
 }
 #endif
 
