@@ -79,7 +79,7 @@ ByteSpan Console::read (ByteSpan dst) {
 	int len = WideCharToMultiByte (CP_UTF8, 0, inputUTF16, used, reinterpret_cast<LPSTR> (dst.data()), static_cast<int> (dst.size()), nullptr, nullptr);
 	return dst.first (len);
 #else
-	const bool interactive = conConf.stdinConf->interactive;
+	const bool interactive = conConf.stdinConf->interactive();
 	if (!interactive && !poll_input()) return {};
 
 	const ssize_t n = ::read (STDIN_FILENO, dst.data(), dst.size());
@@ -95,7 +95,7 @@ ByteSpan Console::read (ByteSpan dst) {
 
 bool Console::update_width () {
 #ifndef __WIN32
-	if (!conConf.stdinConf) [[unlikely]] return false;
+	if (!interactive()) [[unlikely]] return false;
 	resizePending |= conConf.stdinConf->consume_resize();
 #endif
 
@@ -110,7 +110,7 @@ bool Console::update_width () {
 	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 #else
 	winsize ws;
-	if (ioctl (STDOUT_FILENO, TIOCGWINSZ, &ws) == -1)
+	if (ioctl (fileno (conConf.stdinConf->displayStream), TIOCGWINSZ, &ws) == -1)
 		throw std::runtime_error ("Can't get TIOCGWINSZ");
 	_width = ws.ws_col;
 #endif

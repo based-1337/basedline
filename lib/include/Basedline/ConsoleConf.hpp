@@ -18,9 +18,11 @@ namespace Basedline {
 
 #ifdef __WIN32
 struct InputConf {
+	FILE* const displayStream = stdout;
 	HANDLE hIn;
 	DWORD modeSave;
-	static constexpr bool interactive = true;
+
+	constexpr bool interactive() const noexcept { return true; };
 
 	bool saved = false, ok = false;
 	InputConf (HANDLE hIn);
@@ -42,16 +44,17 @@ struct OutputConf {
 };
 #else
 struct InputConf {
-	termios termiosSave;
+	FILE* displayStream = nullptr;
+	struct termios termiosSave;
 	struct sigaction winchSave {};
 
-	bool interactive;
 	bool termiosSaved = false, winchSaved = false;
 	bool ok = false;
 
+	bool interactive() const noexcept { return displayStream != nullptr; };
 	bool consume_resize () noexcept;
 
-	InputConf ();
+	InputConf (FILE* displayStream);
 	~InputConf ();
 
 	BASED_CLASS_NO_COPY_MOVE (InputConf);
@@ -70,9 +73,10 @@ struct OutputConf {
 
 struct ConsoleConf {
 	std::optional<InputConf> stdinConf;
-	OutputConf stdoutConf, stderrConf;
-
-	FILE* displayStream = nullptr;
+	OutputConf stdoutConf {stdout};
+#ifndef __WIN32
+	OutputConf stderrConf {stderr};
+#endif
 
 	bool ok () const noexcept { return stdoutConf.ok && stderrConf.ok && (!stdinConf || stdinConf->ok); }
 

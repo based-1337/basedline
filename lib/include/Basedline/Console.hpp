@@ -38,7 +38,7 @@ public:
 	void flush ();
 
 	ByteSpan read (ByteSpan dst);
-	bool interactive () const noexcept { return conConf.stdinConf && conConf.stdinConf->interactive; }
+	bool interactive () const noexcept { return conConf.stdinConf && conConf.stdinConf->interactive(); }
 	bool input_eof () const noexcept { return eof; }
 
 	bool update_width ();
