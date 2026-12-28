@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdio>
 #include <string>
 #include <string_view>
 
@@ -23,6 +24,7 @@ class Basedline {
 
 	bool inputActive; // Toggled by hide_input() / show_input()
 
+	void do_print (std::string str, FILE* stream);
 	void echo_inputs (const Inputs& inputs);
 
 public:
@@ -33,7 +35,8 @@ public:
 
 	Inputs loop ();
 
-	void print (std::string str);
+	void print (std::string str) { do_print (std::move (str), stdout); }
+	void print_err (std::string str) { do_print (std::move (str), stderr); }
 	void flush ();
 
 	explicit Basedline (Config cfg = {});

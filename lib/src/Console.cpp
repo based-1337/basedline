@@ -3,6 +3,7 @@
 #include <stdexcept>
 
 #ifdef __WIN32
+#include <span>
 #include <io.h>
 #else
 #include <poll.h>
@@ -15,8 +16,8 @@
 
 namespace Basedline {
 
-void Console::write (std::string_view str) {
-	screenBuf.push (str);
+void Console::write (std::string_view str, FILE* stream) {
+	screenBuf.push (str, stream);
 }
 
 void Console::flush () {

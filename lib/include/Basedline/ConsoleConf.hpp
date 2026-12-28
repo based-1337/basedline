@@ -1,11 +1,11 @@
 #pragma once
 
+#include <cstdio>
 #include <optional>
 
 #ifdef __WIN32
 #include "Basedline/Winwrap.hpp"
 #else
-#include <cstdio>
 #include <signal.h>
 #include <termios.h>
 #endif
@@ -78,7 +78,12 @@ struct ConsoleConf {
 	OutputConf stderrConf {stderr};
 #endif
 
-	bool ok () const noexcept { return stdoutConf.ok && stderrConf.ok && (!stdinConf || stdinConf->ok); }
+	bool ok () const noexcept { return stdoutConf.ok &&
+#ifndef __WIN32
+		stderrConf.ok &&
+#endif
+		(!stdinConf || stdinConf->ok);
+	}
 
 	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);

@@ -36,8 +36,8 @@ std::string_view Output::resume_line (std::string_view str) {
 		str.remove_prefix (1);
 		column = 0;
 	} else if (column > 0) {
-		con.write (VtCommand::cursor_up (1));
-		con.write (VtCommand::cursor_to_col (column));
+		con.write (VtCommand::cursor_up (1), stdout);
+		con.write (VtCommand::cursor_to_col (column), stdout);
 	}
 
 	pendingWrap = false;
@@ -61,15 +61,15 @@ void Output::write () {
 		if (view.empty()) continue;
 
 		update_column (view);
-		con.write (view);
+		con.write (view, msg.stream);
 	}
 }
 
 void Output::finish_line () {
 	if (forcedNewline) return;
 
-	if (pendingWrap) con.write (BL_PENDING_WRAP);
-	else if (column > 0) con.write (BL_FORCE_NEWLINE);
+	if (pendingWrap) con.write (BL_PENDING_WRAP, stdout);
+	else if (column > 0) con.write (BL_FORCE_NEWLINE, stdout);
 	else return;
 
 	forcedNewline = true;
@@ -83,7 +83,7 @@ void Output::reset_output_cursor () noexcept {
 
 void Output::resize () {
 	if (!forcedNewline && (column > 0 || pendingWrap))
-		con.write (BL_FORCE_NEWLINE);
+		con.write (BL_FORCE_NEWLINE, stdout);
 	reset_output_cursor();
 }
 

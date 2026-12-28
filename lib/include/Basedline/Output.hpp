@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdio>
 #include <string>
 #include <string_view>
 
@@ -14,6 +15,7 @@ class Output {
 public:
 	struct Message {
 		std::string str;
+		FILE* stream;
 		bool forceStartNewline = false;
 	};
 

@@ -23,6 +23,7 @@ set(BASEDLINE_SOURCES
 	Input.cpp
 	InputDisplay.cpp
 	Output.cpp
+	ScreenBuf.cpp
 	VtCommand.cpp
 	Width.cpp
 )

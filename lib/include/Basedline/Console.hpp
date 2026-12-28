@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstdint>
-#include <span>
+#include <cstdio>
 #include <string_view>
 
 #include "Basedlib/Class.hpp"
@@ -34,7 +33,8 @@ class Console {
 #endif
 
 public:
-	void write (std::string_view str);
+	void write (std::string_view str, FILE* stream);
+	void write_input (std::string_view str) { write (str, conConf.stdinConf->displayStream); }
 	void flush ();
 
 	ByteSpan read (ByteSpan dst);

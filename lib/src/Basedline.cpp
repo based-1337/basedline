@@ -4,6 +4,20 @@
 
 namespace Basedline {
 
+void Basedline::do_print (std::string str, FILE* stream) {
+	out.push ({.str = std::move (str), .stream = stream});
+}
+
+void Basedline::echo_inputs (const Inputs& inputs) {
+	for (const std::string& input : inputs) {
+		out.push ({
+			.str = std::format ("{}{}\n", inputDisplay.get_prompt(), input),
+			.stream = stdout,
+			.forceStartNewline = true
+		});
+	}
+}
+
 void Basedline::set_prompt (std::string_view prompt) {
 	if (con.interactive())
 		inputDisplay.set_prompt (prompt, inputActive);
@@ -20,15 +34,6 @@ void Basedline::show_input () {
 	out.finish_line();
 	inputDisplay.show ();
 	inputActive = true;
-}
-
-void Basedline::echo_inputs (const Inputs& inputs) {
-	for (const std::string& input : inputs) {
-		out.push ({
-			.str = std::format ("{}{}\n", inputDisplay.get_prompt(), input),
-			.forceStartNewline = true
-		});
-	}
 }
 
 Inputs Basedline::loop () {
@@ -54,10 +59,6 @@ Inputs Basedline::loop () {
 
 	flush();
 	return inputs;
-}
-
-void Basedline::print (std::string str) {
-	out.push ({.str = std::move (str)});
 }
 
 void Basedline::flush () {

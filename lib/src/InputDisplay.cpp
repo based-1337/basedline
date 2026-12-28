@@ -26,38 +26,38 @@ bool InputDisplay::refresh_prompt_layout () {
 
 void InputDisplay::move_cursor (int dy, tsize_t col) const {
 	if (dy > 0)
-		con.write (VtCommand::cursor_up (dy));
+		write (VtCommand::cursor_up (dy));
 	else if (dy < 0)
-		con.write (VtCommand::cursor_down (-dy));
-	con.write (VtCommand::cursor_to_col (col));
+		write (VtCommand::cursor_down (-dy));
+	write (VtCommand::cursor_to_col (col));
 }
 
 void InputDisplay::restore_cursor () const {
 	move_cursor (lo.rows - lo.cursorPos.y - 1, lo.cursorPos.x);
-	con.write (VtCommand::cursor_show());
+	write (VtCommand::cursor_show());
 }
 
 void InputDisplay::wrap_if_pending () const {
-	if (lo.pendingWrap) con.write (BL_PENDING_WRAP);
+	if (lo.pendingWrap) write (BL_PENDING_WRAP);
 }
 
 void InputDisplay::hide (bool hideCursor) const {
 	if (hideCursor)
-		con.write (VtCommand::cursor_hide());
-	con.write (VtCommand::cr());
-	con.write (VtCommand::cursor_up (lo.cursorPos.y));
-	con.write (VtCommand::clear_from_cursor());
+		write (VtCommand::cursor_hide());
+	write (VtCommand::cr());
+	write (VtCommand::cursor_up (lo.cursorPos.y));
+	write (VtCommand::clear_from_cursor());
 }
 
 void InputDisplay::show () {
 	if (!refresh_layout()) [[unlikely]] {
-		con.write (VtCommand::cursor_show());
+		write (VtCommand::cursor_show());
 		return;
 	}
 
-	con.write (get_prompt());
+	write (get_prompt());
 	displayedBufSize = in.editor().size();
-	con.write (in.editor().buf());
+	write (in.editor().buf());
 	wrap_if_pending();
 
 	restore_cursor();
@@ -68,7 +68,7 @@ void InputDisplay::update (Input::EditType editType) {
 		[[likely]]
 		case Input::EditType::Append: {
 			if (!refresh_layout()) return;
-			con.write (in.editor().buf().substr (displayedBufSize));
+			write (in.editor().buf().substr (displayedBufSize));
 			wrap_if_pending();
 			displayedBufSize = in.editor().size();
 			break;
