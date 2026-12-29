@@ -14,7 +14,7 @@ namespace Basedline {
 class InputDisplay {
 	Console& con;
 	const Input& in;
-	void write (std::string_view str) const { con.write_input (str); }
+	void write (std::string_view str) const { con.write_tty (str); }
 
 	CursorLineLayout lo = {.rows = 1};
 	tsize_t displayedBufSize = 0; // for incremental redraw

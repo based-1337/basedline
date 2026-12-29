@@ -34,11 +34,13 @@ class Console {
 
 public:
 	void write (std::string_view str, FILE* stream);
-	void write_input (std::string_view str) { write (str, conConf.stdinConf->displayStream); }
+	// All VT commands must go to the same tty as the input display, regardless of the output message's stream.
+	void write_tty (std::string_view str) { write (str, conConf.stdinConf->displayStream); }
 	void flush ();
 
 	ByteSpan read (ByteSpan dst);
-	bool interactive () const noexcept { return conConf.stdinConf && conConf.stdinConf->interactive(); }
+	bool interactive () const noexcept { return conConf.interactive(); }
+	bool affects_input_display (FILE* stream) const noexcept { return conConf.affects_input_display (stream); }
 	bool input_eof () const noexcept { return eof; }
 
 	bool update_width ();

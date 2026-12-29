@@ -85,6 +85,18 @@ struct ConsoleConf {
 		(!stdinConf || stdinConf->ok);
 	}
 
+	bool interactive () const noexcept { return stdinConf && stdinConf->interactive(); }
+
+	bool displayed (FILE* stream) const noexcept {
+#ifdef __WIN32
+		return true;
+#else
+		return (stream == stdout) ? stdoutConf.tty : stderrConf.tty;
+#endif
+	}
+
+	bool affects_input_display (FILE* stream) const noexcept { return interactive() && displayed (stream); }
+
 	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);
 };

@@ -36,8 +36,8 @@ std::string_view Output::resume_line (std::string_view str) {
 		str.remove_prefix (1);
 		column = 0;
 	} else if (column > 0) {
-		con.write (VtCommand::cursor_up (1), stdout);
-		con.write (VtCommand::cursor_to_col (column), stdout);
+		con.write_tty (VtCommand::cursor_up (1));
+		con.write_tty (VtCommand::cursor_to_col (column));
 	}
 
 	pendingWrap = false;
@@ -52,6 +52,12 @@ void Output::push (Message msg) {
 void Output::write () {
 	while (!printQueue.empty()) {
 		Message msg = std::move (printQueue.pop().value());
+
+		if (!con.affects_input_display (msg.stream)) {
+			con.write (msg.str, msg.stream);
+			continue;
+		}
+
 		if (msg.forceStartNewline) {
 			finish_line();
 			reset_output_cursor();
@@ -68,8 +74,8 @@ void Output::write () {
 void Output::finish_line () {
 	if (forcedNewline) return;
 
-	if (pendingWrap) con.write (BL_PENDING_WRAP, stdout);
-	else if (column > 0) con.write (BL_FORCE_NEWLINE, stdout);
+	if (pendingWrap) con.write_tty (BL_PENDING_WRAP);
+	else if (column > 0) con.write_tty (BL_FORCE_NEWLINE);
 	else return;
 
 	forcedNewline = true;
@@ -83,7 +89,7 @@ void Output::reset_output_cursor () noexcept {
 
 void Output::resize () {
 	if (!forcedNewline && (column > 0 || pendingWrap))
-		con.write (BL_FORCE_NEWLINE, stdout);
+		con.write_tty (BL_FORCE_NEWLINE);
 	reset_output_cursor();
 }
 

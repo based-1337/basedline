@@ -24,6 +24,8 @@ private:
 
 	Basedlib::ThreadSafeQueue<Message> printQueue;
 
+	// Track the cursor position only for output affecting the input display.
+	// Redirected output must not modify this state.
 	tsize_t column = 0;
 	bool pendingWrap = false;
 	// True if we moved the cursor to new line to display input
