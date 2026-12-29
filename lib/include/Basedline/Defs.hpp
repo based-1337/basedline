@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdio>
 #include <optional>
 #include <span>
 #include <string>
@@ -36,6 +37,7 @@ struct CursorLineLayout {
 	constexpr BASED_CLASS_DEFAULT_EQUALITY (CursorLineLayout);
 };
 
+using Stream = FILE*;
 using ByteSpan = std::span <uint8_t>;
 using OptString = std::optional <std::string>;
 using Inputs = std::vector <std::string>;

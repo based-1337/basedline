@@ -13,12 +13,13 @@
 #include "Basedlib/Class.hpp"
 
 #include "Basedline/Config.hpp"
+#include "Basedline/Defs.hpp"
 
 namespace Basedline {
 
 #ifdef __WIN32
 struct InputConf {
-	FILE* const displayStream = stdout;
+	Stream const displayStream = stdout;
 	HANDLE hIn;
 	DWORD modeSave;
 
@@ -44,7 +45,7 @@ struct OutputConf {
 };
 #else
 struct InputConf {
-	FILE* displayStream = nullptr;
+	Stream displayStream = nullptr;
 	struct termios termiosSave;
 	struct sigaction winchSave {};
 
@@ -54,19 +55,19 @@ struct InputConf {
 	bool interactive() const noexcept { return displayStream != nullptr; };
 	bool consume_resize () noexcept;
 
-	InputConf (FILE* displayStream);
+	InputConf (Stream displayStream);
 	~InputConf ();
 
 	BASED_CLASS_NO_COPY_MOVE (InputConf);
 };
 
 struct OutputConf {
-	FILE* stream;
+	Stream stream;
 
 	bool tty = false;
 	bool ok = false;
 
-	OutputConf (FILE* stream);
+	OutputConf (Stream stream);
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
 #endif
@@ -87,7 +88,7 @@ struct ConsoleConf {
 
 	bool interactive () const noexcept { return stdinConf && stdinConf->interactive(); }
 
-	bool displayed (FILE* stream) const noexcept {
+	bool displayed (Stream stream) const noexcept {
 #ifdef __WIN32
 		return true;
 #else
@@ -95,7 +96,7 @@ struct ConsoleConf {
 #endif
 	}
 
-	bool affects_input_display (FILE* stream) const noexcept { return interactive() && displayed (stream); }
+	bool affects_input_display (Stream stream) const noexcept { return interactive() && displayed (stream); }
 
 	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);

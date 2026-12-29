@@ -1,5 +1,7 @@
 #include "Basedline/Output.hpp"
 
+#include <cstdio>
+
 #include "VtCommand.hpp"
 #include "Width.hpp"
 

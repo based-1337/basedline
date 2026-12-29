@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdio>
 #include <string>
 #include <string_view>
 
@@ -8,6 +7,7 @@
 #include "Basedlib/Container/ThreadSafeQueue.hpp"
 
 #include "Basedline/Console.hpp"
+#include "Basedline/Defs.hpp"
 
 namespace Basedline {
 
@@ -15,7 +15,7 @@ class Output {
 public:
 	struct Message {
 		std::string str;
-		FILE* stream;
+		Stream stream;
 		bool forceStartNewline = false;
 	};
 

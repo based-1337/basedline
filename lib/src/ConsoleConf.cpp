@@ -73,7 +73,7 @@ static void handle_winch (int) noexcept {
 	widthActual.clear (std::memory_order::relaxed);
 }
 
-InputConf::InputConf (FILE* displayStream) {
+InputConf::InputConf (Stream displayStream) {
 	const bool tty = isatty (STDIN_FILENO);
 	if (!tty && errno != ENOTTY) {
 		std::perror ("isatty");
@@ -132,7 +132,7 @@ InputConf::~InputConf () {
 	}
 }
 
-OutputConf::OutputConf (FILE* stream) : stream (stream) {
+OutputConf::OutputConf (Stream stream) : stream (stream) {
 	tty = isatty (fileno (stream));
 	if (!tty && errno != ENOTTY) {
 		std::perror ("isatty");
@@ -151,7 +151,7 @@ ConsoleConf::ConsoleConf (const Config& config) : stdoutConf (GetStdHandle (STD_
 ConsoleConf::ConsoleConf (const Config& config) {
 	// Select the input display stream
 	if (!config.input) return;
-	FILE* inputDisplayStream = nullptr;
+	Stream inputDisplayStream = nullptr;
 	if (stdoutConf.tty) inputDisplayStream = stdout;
 	else if (stderrConf.tty) inputDisplayStream = stderr;
 	stdinConf.emplace (inputDisplayStream);

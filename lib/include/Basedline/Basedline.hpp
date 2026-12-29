@@ -24,7 +24,7 @@ class Basedline {
 
 	bool inputActive; // Toggled by hide_input() / show_input()
 
-	void do_print (std::string str, FILE* stream);
+	void do_print (std::string str, Stream stream);
 	void echo_inputs (const Inputs& inputs);
 
 public:

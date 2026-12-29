@@ -2,7 +2,7 @@
 
 namespace Basedline {
 
-void ScreenBuf::push (std::string_view val, FILE* targetStream) {
+void ScreenBuf::push (std::string_view val, Stream targetStream) {
 	if (stream != targetStream) [[unlikely]] {
 		flush();
 		stream = targetStream;

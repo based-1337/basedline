@@ -4,6 +4,8 @@
 #include <string>
 #include <string_view>
 
+#include "Basedline/Defs.hpp"
+
 namespace Basedline {
 
 class ScreenBuf {
@@ -11,10 +13,10 @@ class ScreenBuf {
 	const std::size_t maxSize = 16 * defaultSize;
 	std::string buf;
 
-	FILE* stream = stdout;
+	Stream stream = stdout;
 
 public:
-	void push (std::string_view val, FILE* targetStream);
+	void push (std::string_view val, Stream targetStream);
 	void flush ();
 	ScreenBuf ();
 };

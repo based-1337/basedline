@@ -1,5 +1,6 @@
 #include "Basedline/Console.hpp"
 
+#include <cstdio>
 #include <stdexcept>
 
 #ifdef __WIN32
@@ -16,7 +17,7 @@
 
 namespace Basedline {
 
-void Console::write (std::string_view str, FILE* stream) {
+void Console::write (std::string_view str, Stream stream) {
 	screenBuf.push (str, stream);
 }
 

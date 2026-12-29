@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdio>
 #include <string_view>
 
 #include "Basedlib/Class.hpp"
@@ -11,6 +10,7 @@
 
 #include "Basedline/Config.hpp"
 #include "Basedline/ConsoleConf.hpp"
+#include "Basedline/Defs.hpp"
 #include "Basedline/ScreenBuf.hpp"
 
 #include "Defs.hpp"
@@ -33,14 +33,14 @@ class Console {
 #endif
 
 public:
-	void write (std::string_view str, FILE* stream);
+	void write (std::string_view str, Stream stream);
 	// All VT commands must go to the same tty as the input display, regardless of the output message's stream.
 	void write_tty (std::string_view str) { write (str, conConf.stdinConf->displayStream); }
 	void flush ();
 
 	ByteSpan read (ByteSpan dst);
 	bool interactive () const noexcept { return conConf.interactive(); }
-	bool affects_input_display (FILE* stream) const noexcept { return conConf.affects_input_display (stream); }
+	bool affects_input_display (Stream stream) const noexcept { return conConf.affects_input_display (stream); }
 	bool input_eof () const noexcept { return eof; }
 
 	bool update_width ();

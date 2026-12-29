@@ -4,7 +4,7 @@
 
 namespace Basedline {
 
-void Basedline::do_print (std::string str, FILE* stream) {
+void Basedline::do_print (std::string str, Stream stream) {
 	out.push ({.str = std::move (str), .stream = stream});
 }
 
