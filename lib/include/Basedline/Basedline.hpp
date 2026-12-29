@@ -22,7 +22,7 @@ class Basedline {
 	InputDisplay inputDisplay;
 	Output out;
 
-	bool inputActive; // Toggled by hide_input() / show_input()
+	bool inputActive = con.interactive(); // Toggled by hide_input() / show_input()
 
 	void do_print (std::string str, Stream stream);
 	void echo_inputs (const Inputs& inputs);

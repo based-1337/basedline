@@ -18,6 +18,7 @@ public:
 		Stream stream;
 		bool forceStartNewline = false;
 	};
+	using OptMessage = std::optional <Message>;
 
 private:
 	Console& con;
@@ -41,9 +42,9 @@ private:
 public:
 	Output (Console& con);
 
-	void push (Message msg);
-	void write ();
-	bool pending () const noexcept { return !printQueue.empty(); }
+	void push (Message msg) { if (!msg.str.empty()) printQueue.push (std::move (msg)); }
+	OptMessage pop () { return printQueue.pop(); }
+	void write (const Message& msg);
 
 	void finish_line (); // Move cursor to new line to display input
 	void reset_output_cursor () noexcept;

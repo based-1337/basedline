@@ -47,10 +47,6 @@ std::string_view Output::resume_line (std::string_view str) {
 	return str;
 }
 
-void Output::push (Message msg) {
-	printQueue.push (std::move (msg));
-}
-
 void Output::write_redirected_stream (const Message& msg) {
 	if (msg.str.empty()) return;
 
@@ -63,26 +59,22 @@ void Output::write_redirected_stream (const Message& msg) {
 	con.write (msg.str, msg.stream);
 }
 
-void Output::write () {
-	while (!printQueue.empty()) {
-		Message msg = std::move (printQueue.pop().value());
-
-		if (!con.affects_input_display (msg.stream)) {
-			write_redirected_stream (msg);
-			continue;
-		}
-
-		if (msg.forceStartNewline) {
-			finish_line();
-			reset_output_cursor();
-		}
-
-		std::string_view view = resume_line (msg.str);
-		if (view.empty()) continue;
-
-		update_column (view);
-		con.write (view, msg.stream);
+void Output::write (const Message& msg) {
+	if (!con.affects_input_display (msg.stream)) {
+		write_redirected_stream (msg);
+		return;
 	}
+
+	if (msg.forceStartNewline) {
+		finish_line();
+		reset_output_cursor();
+	}
+
+	std::string_view view = resume_line (msg.str);
+	if (view.empty()) return;
+
+	update_column (view);
+	con.write (view, msg.stream);
 }
 
 void Output::finish_line () {

@@ -29,13 +29,13 @@ void Basedline::set_prompt (std::string_view prompt) {
 }
 
 void Basedline::hide_input () {
-	if (!inputActive || !con.interactive()) return;
+	if (!inputActive) return;
 	inputDisplay.hide (false);
 	inputActive = false;
 }
 
 void Basedline::show_input () {
-	if (!config.input || inputActive || !con.interactive()) return;
+	if (inputActive || !con.interactive()) return;
 	out.finish_line();
 	inputDisplay.show ();
 	inputActive = true;
@@ -67,20 +67,26 @@ Inputs Basedline::loop () {
 }
 
 void Basedline::flush () {
-	Input::EditType et = in.consume_edit_type();
+	const Input::EditType et = in.consume_edit_type();
+	bool inputHiddenForOutput = false;
 
-	if (!con.interactive() || !inputActive) {
-		// If no input, just write whatever we have
-		out.write();
-	} else if (out.pending()) {
-		// If there is something to output, the input need to be fully redrawn
-		inputDisplay.hide();
-		out.write();
+	while (Output::OptMessage msg = out.pop()) {
+		if (inputActive && !inputHiddenForOutput && con.affects_input_display (msg->stream)) {
+			// Hide input before the first message is going to screw input display (if any),
+			// i.e. msg->stream is not redirected to file
+			inputDisplay.hide();
+			inputHiddenForOutput = true;
+		}
+		out.write (*msg);
+	}
+
+	if (inputHiddenForOutput) {
+		// Restore input on a new line after terminal output
 		out.finish_line();
 		inputDisplay.show();
-	} else {
-		// Otherwise, do incremental input redraw
-		inputDisplay.update (et);
+	} else if (inputActive) {
+		// If no terminal output, incremental input redraw is enough
+		inputDisplay.update(et);
 	}
 
 	con.flush();
@@ -88,7 +94,6 @@ void Basedline::flush () {
 
 Basedline::Basedline (Config cfg) :
 	config (cfg),
-	inputActive (cfg.input),
 	con (config),
 	inputDisplay (con, in),
 	out (con)
