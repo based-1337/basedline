@@ -18,6 +18,7 @@
 namespace Basedline {
 
 #ifdef __WIN32
+
 struct InputConf {
 	Stream const displayStream = stdout;
 	HANDLE hIn;
@@ -43,7 +44,9 @@ struct OutputConf {
 
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
+
 #else
+
 struct InputConf {
 	Stream displayStream = nullptr;
 	struct termios termiosSave;
@@ -66,10 +69,12 @@ struct OutputConf {
 
 	bool tty = false;
 	bool ok = false;
+	bool affectsInputDisplay = false;
 
 	OutputConf (Stream stream);
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
+
 #endif
 
 struct ConsoleConf {
@@ -77,6 +82,9 @@ struct ConsoleConf {
 	OutputConf stdoutConf {stdout};
 #ifndef __WIN32
 	OutputConf stderrConf {stderr};
+	auto& output_conf (this auto& self, Stream stream) noexcept {
+		return (stream == stdout) ? self.stdoutConf : self.stderrConf;
+	}
 #endif
 
 	bool ok () const noexcept { return stdoutConf.ok &&
@@ -88,15 +96,13 @@ struct ConsoleConf {
 
 	bool interactive () const noexcept { return stdinConf && stdinConf->interactive(); }
 
-	bool displayed (Stream stream) const noexcept {
+	bool affects_input_display (Stream stream) const noexcept {
 #ifdef __WIN32
-		return true;
+		return interactive();
 #else
-		return (stream == stdout) ? stdoutConf.tty : stderrConf.tty;
+		return output_conf (stream).affectsInputDisplay;
 #endif
 	}
-
-	bool affects_input_display (Stream stream) const noexcept { return interactive() && displayed (stream); }
 
 	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);

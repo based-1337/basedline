@@ -151,10 +151,15 @@ ConsoleConf::ConsoleConf (const Config& config) : stdoutConf (GetStdHandle (STD_
 ConsoleConf::ConsoleConf (const Config& config) {
 	// Select the input display stream
 	if (!config.input) return;
-	Stream inputDisplayStream = nullptr;
-	if (stdoutConf.tty) inputDisplayStream = stdout;
-	else if (stderrConf.tty) inputDisplayStream = stderr;
+
+	const Stream inputDisplayStream = 
+		stdoutConf.tty ? stdout :
+		stderrConf.tty ? stderr :
+		                 nullptr;
 	stdinConf.emplace (inputDisplayStream);
+
+	for (OutputConf* outputConf : {&stdoutConf, &stderrConf})
+		outputConf->affectsInputDisplay = interactive() && outputConf->tty;
 }
 #endif
 
