@@ -10,11 +10,16 @@ void Basedline::do_print (std::string str, FILE* stream) {
 
 void Basedline::echo_inputs (const Inputs& inputs) {
 	for (const std::string& input : inputs) {
-		out.push ({
+		Output::Message msg = {
 			.str = std::format ("{}{}\n", inputDisplay.get_prompt(), input),
 			.stream = stdout,
 			.forceStartNewline = true
-		});
+		};
+		out.push (msg);
+		if (con.affects_input_display (stdout)) continue;
+		// Duplicate input echo if stdout is a file
+		msg.stream = stderr;
+		out.push (msg);
 	}
 }
 

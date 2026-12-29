@@ -49,12 +49,24 @@ void Output::push (Message msg) {
 	printQueue.push (std::move (msg));
 }
 
+void Output::write_redirected_stream (const Message& msg) {
+	if (msg.str.empty()) return;
+
+	if (msg.stream == stdout) {
+		if (msg.forceStartNewline && stdoutLineOpen)
+			con.write ("\n", stdout);
+		stdoutLineOpen = !msg.str.ends_with ('\n');
+	}
+
+	con.write (msg.str, msg.stream);
+}
+
 void Output::write () {
 	while (!printQueue.empty()) {
 		Message msg = std::move (printQueue.pop().value());
 
 		if (!con.affects_input_display (msg.stream)) {
-			con.write (msg.str, msg.stream);
+			write_redirected_stream (msg);
 			continue;
 		}
 

@@ -28,9 +28,12 @@ private:
 	// Redirected output must not modify this state.
 	tsize_t column = 0;
 	bool pendingWrap = false;
-	// True if we moved the cursor to new line to display input
-	// when the last output did not end with \n
+	// True if we moved the cursor to new line to display input when the last output did not end with \n
 	bool forcedNewline = false;
+
+	// True if the last write to redirected stdout did not end with '\n'. Used to start input echo on a new line.
+	bool stdoutLineOpen = false;
+	void write_redirected_stream (const Message& msg);
 
 	void update_column (std::string_view str);
 	std::string_view resume_line (std::string_view str);
