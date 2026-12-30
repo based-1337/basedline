@@ -10,7 +10,13 @@
 namespace Basedline {
 
 #ifdef __WIN32
-InputConf::InputConf (HANDLE hIn) : hIn (hIn) {
+InputConf::InputConf (Stream displayStream) {
+	hIn = GetStdHandle (STD_INPUT_HANDLE);
+	if (!hIn || hIn == INVALID_HANDLE_VALUE) {
+		std::fputs ("GetStdHandle for hIn failed\n", stderr);
+		return;
+	}
+
 	if (!GetConsoleMode (hIn, &modeSave)) {
 		std::fputs ("GetConsoleMode for hIn failed\n", stderr);
 		return;
@@ -32,35 +38,41 @@ InputConf::~InputConf () {
 		std::fputs ("SetConsoleMode for hIn restore failed\n", stderr);
 }
 
-OutputConf::OutputConf (HANDLE hOut) : hOut (hOut) {
+OutputConf::OutputConf (Stream stream) : stream (stream) {
+	hOut = GetStdHandle (stream == stdout ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
+	if (!hOut || hOut == INVALID_HANDLE_VALUE) {
+		std::fputs ("GetStdHandle for hOut failed\n", stderr);
+		return;
+	}
+
+	DWORD type = GetFileType (hOut);
+	switch (type) {
+		case FILE_TYPE_DISK:
+		case FILE_TYPE_PIPE:
+			ok = true;
+			return;
+		case FILE_TYPE_CHAR: break;
+		default:
+			std::fputs ("GetFileType for hOut failed\n", stderr);
+			return;
+	}
+
 	if (!GetConsoleMode (hOut, &modeSave)) {
 		std::fputs ("GetConsoleMode for hOut failed\n", stderr);
 		return;
 	}
-	cpSave = GetConsoleOutputCP();
-	if (!cpSave) {
-		std::fputs ("GetConsoleOutputCP failed\n", stderr);
-		return;
-	}
-	saved = true;
+	tty = true;
 
 	DWORD mode = ENABLE_PROCESSED_OUTPUT | ENABLE_WRAP_AT_EOL_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
 	if (!SetConsoleMode (hOut, mode)) {
 		std::fputs ("SetConsoleMode for hOut failed\n", stderr);
 		return;
 	}
-	if (!SetConsoleOutputCP (CP_UTF8)) {
-		std::fputs ("SetConsoleOutputCP failed\n", stderr);
-		return;
-	}
-
 	ok = true;
 }
 
 OutputConf::~OutputConf () {
-	if (!saved) return;
-	if (!SetConsoleOutputCP (cpSave))
-		std::fputs ("SetConsoleOutputCP restore failed\n", stderr);
+	if (!tty) return;
 	if (!SetConsoleMode (hOut, modeSave))
 		std::fputs ("SetConsoleMode for hOut restore failed\n", stderr);
 }
@@ -140,14 +152,17 @@ OutputConf::OutputConf (Stream stream) : stream (stream) {
 	}
 	ok = true;
 }
+
 #endif
 
 #ifdef __WIN32
-ConsoleConf::ConsoleConf (const Config& config) : stdoutConf (GetStdHandle (STD_OUTPUT_HANDLE)) {
-	if (config.input)
-		stdinConf.emplace (GetStdHandle (STD_INPUT_HANDLE));
+ConsoleConf::~ConsoleConf () {
+	if (!cpSave) return;
+	if (!SetConsoleOutputCP (cpSave))
+		std::fputs ("SetConsoleOutputCP restore failed\n", stderr);
 }
-#else
+#endif
+
 ConsoleConf::ConsoleConf (const Config& config) {
 	// Select the input display stream
 	if (!config.input) return;
@@ -160,7 +175,20 @@ ConsoleConf::ConsoleConf (const Config& config) {
 
 	for (OutputConf* outputConf : {&stdoutConf, &stderrConf})
 		outputConf->affectsInputDisplay = interactive() && outputConf->tty;
-}
+
+#ifdef __WIN32
+	// Set codepage to UTF8
+	if (stdoutConf.tty || stderrConf.tty) {
+		if (!(cpSave = GetConsoleOutputCP())) {
+			std::fputs ("GetConsoleOutputCP failed\n", stderr);
+			return;
+		}
+		if (!SetConsoleOutputCP (CP_UTF8)) {
+			std::fputs ("SetConsoleOutputCP failed\n", stderr);
+			return;
+		}
+	}
 #endif
+}
 
 }

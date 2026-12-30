@@ -27,22 +27,10 @@ struct InputConf {
 	constexpr bool interactive() const noexcept { return true; };
 
 	bool saved = false, ok = false;
-	InputConf (HANDLE hIn);
+	InputConf (Stream displayStream);
 	~InputConf ();
 
 	BASED_CLASS_NO_COPY_MOVE (InputConf);
-};
-
-struct OutputConf {
-	HANDLE hOut;
-	DWORD modeSave;
-	UINT cpSave;
-
-	bool saved = false, ok = false;
-	OutputConf (HANDLE hOut);
-	~OutputConf ();
-
-	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
 
 #else
@@ -64,6 +52,8 @@ struct InputConf {
 	BASED_CLASS_NO_COPY_MOVE (InputConf);
 };
 
+#endif
+
 struct OutputConf {
 	Stream stream;
 
@@ -71,38 +61,34 @@ struct OutputConf {
 	bool ok = false;
 	bool affectsInputDisplay = false;
 
+#ifdef __WIN32
+	HANDLE hOut;
+	DWORD modeSave;
+
+	~OutputConf ();
+#endif
+
 	OutputConf (Stream stream);
+
 	BASED_CLASS_NO_COPY_MOVE (OutputConf);
 };
-
-#endif
 
 struct ConsoleConf {
 	std::optional<InputConf> stdinConf;
 	OutputConf stdoutConf {stdout};
-#ifndef __WIN32
 	OutputConf stderrConf {stderr};
 	auto& output_conf (this auto& self, Stream stream) noexcept {
 		return (stream == stdout) ? self.stdoutConf : self.stderrConf;
 	}
-#endif
 
-	bool ok () const noexcept { return stdoutConf.ok &&
-#ifndef __WIN32
-		stderrConf.ok &&
-#endif
-		(!stdinConf || stdinConf->ok);
-	}
-
-	bool interactive () const noexcept { return stdinConf && stdinConf->interactive(); }
-
-	bool affects_input_display (Stream stream) const noexcept {
 #ifdef __WIN32
-		return interactive();
-#else
-		return output_conf (stream).affectsInputDisplay;
+	UINT cpSave = 0;
+	~ConsoleConf ();
 #endif
-	}
+
+	bool ok () const noexcept { return stdoutConf.ok && stderrConf.ok && (!stdinConf || stdinConf->ok); }
+	bool interactive () const noexcept { return stdinConf && stdinConf->interactive(); }
+	bool affects_input_display (Stream stream) const noexcept { return output_conf (stream).affectsInputDisplay; }
 
 	ConsoleConf (const Config& config);
 	BASED_CLASS_NO_COPY_MOVE (ConsoleConf);
