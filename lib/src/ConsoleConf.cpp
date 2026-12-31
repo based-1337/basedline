@@ -45,8 +45,11 @@ OutputConf::OutputConf (Stream stream) : stream (stream) {
 		default: throw bl_error ("GetFileType for hOut failed");
 	}
 
-	if (!GetConsoleMode (hOut, &modeSave))
-		throw bl_error ("GetConsoleMode for hOut failed");
+	if (!GetConsoleMode (hOut, &modeSave)) {
+		const DWORD err = GetLastError();
+		if (err == ERROR_INVALID_HANDLE) return; // Character device without console support (e.g. NUL)
+		throw bl_error (static_cast<int> (err), "GetConsoleMode for hOut failed");
+	}
 	tty = true;
 
 	DWORD mode = ENABLE_PROCESSED_OUTPUT | ENABLE_WRAP_AT_EOL_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
