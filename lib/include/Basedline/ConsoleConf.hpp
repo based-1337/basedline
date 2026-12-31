@@ -26,7 +26,7 @@ struct InputConf {
 
 	constexpr bool interactive() const noexcept { return true; };
 
-	bool saved = false, ok = false;
+	bool saved = false;
 	InputConf (Stream displayStream);
 	~InputConf ();
 
@@ -41,7 +41,6 @@ struct InputConf {
 	struct sigaction winchSave {};
 
 	bool termiosSaved = false, winchSaved = false;
-	bool ok = false;
 
 	bool interactive() const noexcept { return displayStream != nullptr; };
 	bool consume_resize () noexcept;
@@ -58,7 +57,6 @@ struct OutputConf {
 	Stream stream;
 
 	bool tty = false;
-	bool ok = false;
 	bool affectsInputDisplay = false;
 
 #ifdef __WIN32
@@ -86,7 +84,6 @@ struct ConsoleConf {
 	~ConsoleConf ();
 #endif
 
-	bool ok () const noexcept { return stdoutConf.ok && stderrConf.ok && (!stdinConf || stdinConf->ok); }
 	bool interactive () const noexcept { return stdinConf && stdinConf->interactive(); }
 	bool affects_input_display (Stream stream) const noexcept { return output_conf (stream).affectsInputDisplay; }
 

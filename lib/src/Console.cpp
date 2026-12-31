@@ -1,7 +1,6 @@
 #include "Basedline/Console.hpp"
 
 #include <cstdio>
-#include <stdexcept>
 
 #ifdef __WIN32
 #include <span>
@@ -13,6 +12,7 @@
 #endif
 
 #include "Debug.hpp"
+#include "Error.hpp"
 #include "VtCommand.hpp"
 
 namespace Basedline {
@@ -33,11 +33,11 @@ bool Console::poll_input () {
 
 	if (rc < 0) [[unlikely]] {
 		if (errno == EINTR) return false;
-		throw std::runtime_error ("poll() failed for stdin");
+		throw bl_error ("poll() failed for stdin");
 	}
 	
 	if (pfd.revents & (POLLERR | POLLNVAL)) [[unlikely]]
-		throw std::runtime_error ("Invalid stdin");
+		throw bl_error ("Invalid stdin");
 	
 	return (pfd.revents & (POLLIN | POLLHUP));
 }
@@ -87,7 +87,7 @@ ByteSpan Console::read (ByteSpan dst) {
 	const ssize_t n = ::read (STDIN_FILENO, dst.data(), dst.size());
 	if (n < 0) [[unlikely]] {
 		if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) return {};
-		throw std::runtime_error ("read() failed for stdin");
+		throw bl_error ("read() failed for stdin");
 	}
 	if (!interactive && n == 0) eof = true;
 
@@ -108,12 +108,12 @@ bool Console::update_width () {
 #ifdef __WIN32
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
 	if (!GetConsoleScreenBufferInfo (conConf.stdoutConf.hOut, &csbi)) [[unlikely]]
-		throw std::runtime_error ("Can't get CSBI");
+		throw bl_error ("Can't get CSBI");
 	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 #else
 	winsize ws;
 	if (ioctl (fileno (conConf.stdinConf->displayStream), TIOCGWINSZ, &ws) == -1)
-		throw std::runtime_error ("Can't get TIOCGWINSZ");
+		throw bl_error ("Can't get TIOCGWINSZ");
 	_width = ws.ws_col;
 #endif
 
@@ -125,12 +125,9 @@ Console::Console (const Config& config) : conConf (config) {
 	if (config.input) {
 		ReadConsoleInputExW = GetPReadConsoleInputExW();
 		if (!ReadConsoleInputExW)
-			throw std::runtime_error ("ReadConsoleInputExW not supported");
+			throw bl_error ("ReadConsoleInputExW not supported");
 	}
 #endif
-
-	if (!conConf.ok()) [[unlikely]]
-		throw std::runtime_error ("Console configuration failed");
 
 	if (interactive()) {
 		resizePending = true;

@@ -7,29 +7,23 @@
 #include <unistd.h>
 #endif
 
+#include "Error.hpp"
+
 namespace Basedline {
 
 #ifdef __WIN32
 InputConf::InputConf (Stream displayStream) {
 	hIn = GetStdHandle (STD_INPUT_HANDLE);
-	if (!hIn || hIn == INVALID_HANDLE_VALUE) {
-		std::fputs ("GetStdHandle for hIn failed\n", stderr);
-		return;
-	}
+	if (!hIn || hIn == INVALID_HANDLE_VALUE)
+		throw bl_error ("GetStdHandle for hIn failed");
 
-	if (!GetConsoleMode (hIn, &modeSave)) {
-		std::fputs ("GetConsoleMode for hIn failed\n", stderr);
-		return;
-	}
+	if (!GetConsoleMode (hIn, &modeSave))
+		throw bl_error ("GetConsoleMode for hIn failed");
 	saved = true;
 
 	DWORD mode = ENABLE_WINDOW_INPUT | ENABLE_VIRTUAL_TERMINAL_INPUT;
-	if (!SetConsoleMode (hIn, mode)) {
-		std::fputs ("SetConsoleMode for hIn failed\n", stderr);
-		return;
-	}
-
-	ok = true;
+	if (!SetConsoleMode (hIn, mode))
+		throw bl_error ("SetConsoleMode for hIn failed");
 }
 
 InputConf::~InputConf () {
@@ -40,35 +34,24 @@ InputConf::~InputConf () {
 
 OutputConf::OutputConf (Stream stream) : stream (stream) {
 	hOut = GetStdHandle (stream == stdout ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
-	if (!hOut || hOut == INVALID_HANDLE_VALUE) {
-		std::fputs ("GetStdHandle for hOut failed\n", stderr);
-		return;
-	}
+	if (!hOut || hOut == INVALID_HANDLE_VALUE)
+		throw bl_error ("GetStdHandle for hOut failed");
 
 	DWORD type = GetFileType (hOut);
 	switch (type) {
 		case FILE_TYPE_DISK:
-		case FILE_TYPE_PIPE:
-			ok = true;
-			return;
+		case FILE_TYPE_PIPE: return;
 		case FILE_TYPE_CHAR: break;
-		default:
-			std::fputs ("GetFileType for hOut failed\n", stderr);
-			return;
+		default: throw bl_error ("GetFileType for hOut failed");
 	}
 
-	if (!GetConsoleMode (hOut, &modeSave)) {
-		std::fputs ("GetConsoleMode for hOut failed\n", stderr);
-		return;
-	}
+	if (!GetConsoleMode (hOut, &modeSave))
+		throw bl_error ("GetConsoleMode for hOut failed");
 	tty = true;
 
 	DWORD mode = ENABLE_PROCESSED_OUTPUT | ENABLE_WRAP_AT_EOL_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-	if (!SetConsoleMode (hOut, mode)) {
-		std::fputs ("SetConsoleMode for hOut failed\n", stderr);
-		return;
-	}
-	ok = true;
+	if (!SetConsoleMode (hOut, mode))
+		throw bl_error ("SetConsoleMode for hOut failed");
 }
 
 OutputConf::~OutputConf () {
@@ -87,20 +70,14 @@ static void handle_winch (int) noexcept {
 
 InputConf::InputConf (Stream displayStream) {
 	const bool tty = isatty (STDIN_FILENO);
-	if (!tty && errno != ENOTTY) {
-		std::perror ("isatty");
+	if (!tty && errno != ENOTTY)
+		throw bl_error ("isatty");
+	if (!tty || !displayStream)
 		return;
-	}
-	if (!tty || !displayStream) {
-		ok = true;
-		return;
-	}
 	this->displayStream = displayStream;
 
-	if (tcgetattr (STDIN_FILENO, &termiosSave) != 0) {
-		std::perror ("tcgetattr");
-		return;
-	}
+	if (tcgetattr (STDIN_FILENO, &termiosSave) != 0)
+		throw bl_error ("tcgetattr");
 	termiosSaved = true;
 
 	termios cfg = termiosSave;
@@ -109,23 +86,17 @@ InputConf::InputConf (Stream displayStream) {
 	cfg.c_cc[VMIN] = 0;
 	cfg.c_cc[VTIME] = 0;
 
-	if (tcsetattr (STDIN_FILENO, TCSAFLUSH, &cfg) != 0) {
-		std::perror ("tcsetattr");
-		return;
-	}
+	if (tcsetattr (STDIN_FILENO, TCSAFLUSH, &cfg) != 0)
+		throw bl_error ("tcsetattr");
 
 	struct sigaction sa {};
 	sa.sa_handler = handle_winch;
 	sa.sa_flags = SA_RESTART;
 	sigemptyset (&sa.sa_mask);
 
-	if (sigaction (SIGWINCH, &sa, &winchSave) != 0) {
-		std::perror ("sigaction");
-		return;
-	}
+	if (sigaction (SIGWINCH, &sa, &winchSave) != 0)
+		throw bl_error ("sigaction");
 	winchSaved = true;
-
-	ok = true;
 }
 
 bool InputConf::consume_resize () noexcept {
@@ -146,11 +117,8 @@ InputConf::~InputConf () {
 
 OutputConf::OutputConf (Stream stream) : stream (stream) {
 	tty = isatty (fileno (stream));
-	if (!tty && errno != ENOTTY) {
-		std::perror ("isatty");
-		return;
-	}
-	ok = true;
+	if (!tty && errno != ENOTTY)
+		throw bl_error ("isatty");
 }
 
 #endif
@@ -179,14 +147,10 @@ ConsoleConf::ConsoleConf (const Config& config) {
 #ifdef __WIN32
 	// Set codepage to UTF8
 	if (stdoutConf.tty || stderrConf.tty) {
-		if (!(cpSave = GetConsoleOutputCP())) {
-			std::fputs ("GetConsoleOutputCP failed\n", stderr);
-			return;
-		}
-		if (!SetConsoleOutputCP (CP_UTF8)) {
-			std::fputs ("SetConsoleOutputCP failed\n", stderr);
-			return;
-		}
+		if (!(cpSave = GetConsoleOutputCP()))
+			throw bl_error ("GetConsoleOutputCP failed");
+		if (!SetConsoleOutputCP (CP_UTF8))
+			throw bl_error ("SetConsoleOutputCP failed");
 	}
 #endif
 }
