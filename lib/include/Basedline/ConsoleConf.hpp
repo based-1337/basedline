@@ -17,41 +17,26 @@
 
 namespace Basedline {
 
-#ifdef __WIN32
-
-struct InputConf {
-	Stream const displayStream = stdout;
-	HANDLE hIn;
-	DWORD modeSave;
-
-	constexpr bool interactive() const noexcept { return true; };
-
-	bool saved = false;
-	InputConf (Stream displayStream);
-	~InputConf ();
-
-	BASED_CLASS_NO_COPY_MOVE (InputConf);
-};
-
-#else
-
 struct InputConf {
 	Stream displayStream = nullptr;
+	bool interactive() const noexcept { return displayStream != nullptr; };
+
+#ifdef __WIN32
+	DWORD type = FILE_TYPE_UNKNOWN;
+	HANDLE hIn;
+	DWORD modeSave;
+#else
 	struct termios termiosSave;
 	struct sigaction winchSave {};
-
 	bool termiosSaved = false, winchSaved = false;
-
-	bool interactive() const noexcept { return displayStream != nullptr; };
 	bool consume_resize () noexcept;
+#endif
 
 	InputConf (Stream displayStream);
 	~InputConf ();
 
 	BASED_CLASS_NO_COPY_MOVE (InputConf);
 };
-
-#endif
 
 struct OutputConf {
 	Stream stream;
@@ -62,7 +47,6 @@ struct OutputConf {
 #ifdef __WIN32
 	HANDLE hOut;
 	DWORD modeSave;
-
 	~OutputConf ();
 #endif
 

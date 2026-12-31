@@ -17,17 +17,30 @@ InputConf::InputConf (Stream displayStream) {
 	if (!hIn || hIn == INVALID_HANDLE_VALUE)
 		throw bl_error ("GetStdHandle for hIn failed");
 
-	if (!GetConsoleMode (hIn, &modeSave))
-		throw bl_error ("GetConsoleMode for hIn failed");
-	saved = true;
+	type = GetFileType (hIn);
+	switch (type) {
+		case FILE_TYPE_DISK:
+		case FILE_TYPE_PIPE: return;
+		case FILE_TYPE_CHAR: break;
+		default: throw bl_error ("GetFileType for hIn failed");
+	}
 
+	if (!GetConsoleMode (hIn, &modeSave)) {
+		const DWORD err = GetLastError();
+		if (err == ERROR_INVALID_HANDLE) return; // Character device without console support (e.g. NUL)
+		throw bl_error (static_cast<int> (err), "GetConsoleMode for hIn failed");
+	}
+
+	if (!displayStream) return;
 	DWORD mode = ENABLE_WINDOW_INPUT | ENABLE_VIRTUAL_TERMINAL_INPUT;
 	if (!SetConsoleMode (hIn, mode))
 		throw bl_error ("SetConsoleMode for hIn failed");
+
+	this->displayStream = displayStream;
 }
 
 InputConf::~InputConf () {
-	if (!saved) return;
+	if (!interactive()) return;
 	if (!SetConsoleMode (hIn, modeSave))
 		std::fputs ("SetConsoleMode for hIn restore failed\n", stderr);
 }
@@ -97,8 +110,11 @@ InputConf::InputConf (Stream displayStream) {
 	sa.sa_flags = SA_RESTART;
 	sigemptyset (&sa.sa_mask);
 
-	if (sigaction (SIGWINCH, &sa, &winchSave) != 0)
-		throw bl_error ("sigaction");
+	if (sigaction (SIGWINCH, &sa, &winchSave) != 0) {
+		const int err = errno;
+		tcsetattr (STDIN_FILENO, TCSANOW, &termiosSave);
+		throw bl_error (err, "sigaction");
+	}
 	winchSaved = true;
 }
 
@@ -136,16 +152,16 @@ ConsoleConf::~ConsoleConf () {
 
 ConsoleConf::ConsoleConf (const Config& config) {
 	// Select the input display stream
-	if (!config.input) return;
+	if (config.input) {
+		const Stream inputDisplayStream = 
+			stdoutConf.tty ? stdout :
+			stderrConf.tty ? stderr :
+							nullptr;
+		stdinConf.emplace (inputDisplayStream);
 
-	const Stream inputDisplayStream = 
-		stdoutConf.tty ? stdout :
-		stderrConf.tty ? stderr :
-		                 nullptr;
-	stdinConf.emplace (inputDisplayStream);
-
-	for (OutputConf* outputConf : {&stdoutConf, &stderrConf})
-		outputConf->affectsInputDisplay = interactive() && outputConf->tty;
+		for (OutputConf* outputConf : {&stdoutConf, &stderrConf})
+			outputConf->affectsInputDisplay = interactive() && outputConf->tty;
+	}
 
 #ifdef __WIN32
 	// Set codepage to UTF8

@@ -36,8 +36,11 @@ bool Console::poll_input () {
 		throw bl_error ("poll() failed for stdin");
 	}
 	
-	if (pfd.revents & (POLLERR | POLLNVAL)) [[unlikely]]
-		throw bl_error ("Invalid stdin");
+	if (pfd.revents & POLLERR) [[unlikely]]
+		throw bl_error (EIO, "Received POLLERR for stdin");
+
+	if (pfd.revents & POLLNVAL) [[unlikely]]
+		throw bl_error (EBADF, "Invalid stdin");
 	
 	return (pfd.revents & (POLLIN | POLLHUP));
 }
@@ -96,8 +99,9 @@ ByteSpan Console::read (ByteSpan dst) {
 }
 
 bool Console::update_width () {
-#ifndef __WIN32
 	if (!interactive()) [[unlikely]] return false;
+
+#ifndef __WIN32
 	resizePending |= conConf.stdinConf->consume_resize();
 #endif
 
@@ -106,8 +110,9 @@ bool Console::update_width () {
 	tsize_t widthOld = _width;
 
 #ifdef __WIN32
+	HANDLE hDisplayIn = conConf.output_conf (conConf.stdinConf->displayStream).hOut;
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
-	if (!GetConsoleScreenBufferInfo (conConf.stdoutConf.hOut, &csbi)) [[unlikely]]
+	if (!GetConsoleScreenBufferInfo (hDisplayIn, &csbi)) [[unlikely]]
 		throw bl_error ("Can't get CSBI");
 	_width = csbi.srWindow.Right - csbi.srWindow.Left + 1;
 #else
@@ -121,18 +126,16 @@ bool Console::update_width () {
 }
 
 Console::Console (const Config& config) : conConf (config) {
+	if (!interactive()) return;
+
 #ifdef __WIN32
-	if (config.input) {
-		ReadConsoleInputExW = GetPReadConsoleInputExW();
-		if (!ReadConsoleInputExW)
-			throw bl_error ("ReadConsoleInputExW not supported");
-	}
+	ReadConsoleInputExW = GetPReadConsoleInputExW();
+	if (!ReadConsoleInputExW)
+		throw bl_error ("ReadConsoleInputExW not supported");
 #endif
 
-	if (interactive()) {
-		resizePending = true;
-		update_width();
-	}
+	resizePending = true;
+	update_width();
 }
 
 }
