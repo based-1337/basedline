@@ -68,6 +68,12 @@ ByteSpan Console::read_stream (ByteSpan dst) {
 	const InputConf& input = conConf.stdinConf.value();
 	DWORD readSize = dst.size();
 
+	if (input.type == FILE_TYPE_CHAR) [[unlikely]] {
+		// Non-interactive console (NUL or both output streams redirected)
+		eof = true;
+		return {};
+	}
+
 	if (input.type == FILE_TYPE_PIPE) {
 		DWORD availableSize = 0;
 		if (!PeekNamedPipe (input.handle, nullptr, 0, nullptr, &availableSize, nullptr)) {
@@ -92,10 +98,8 @@ ByteSpan Console::read_stream (ByteSpan dst) {
 		throw bl_error (err, "ReadFile failed");
 	}
 
-	if (!n && input.type != FILE_TYPE_PIPE) {
+	if (!n && input.type != FILE_TYPE_PIPE)
 		eof = true;
-		return {};
-	}
 
 	return dst.first (n);
 }
