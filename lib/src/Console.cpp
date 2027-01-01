@@ -33,7 +33,7 @@ ByteSpan Console::read_console (ByteSpan dst) {
 	WCHAR inputUTF16[readSize];
 	DWORD inputCount;
 
-	if (!ReadConsoleInputExW (conConf.stdinConf->hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT))
+	if (!ReadConsoleInputExW (conConf.stdinConf->handle, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT))
 		throw bl_error ("ReadConsoleInputExW failed");
 	if (inputCount == 0) return {};
 	
@@ -70,7 +70,7 @@ ByteSpan Console::read_stream (ByteSpan dst) {
 
 	if (input.type == FILE_TYPE_PIPE) {
 		DWORD availableSize = 0;
-		if (!PeekNamedPipe (input.hIn, nullptr, 0, nullptr, &availableSize, nullptr)) {
+		if (!PeekNamedPipe (input.handle, nullptr, 0, nullptr, &availableSize, nullptr)) {
 			const DWORD err = GetLastError();
 			if (err == ERROR_BROKEN_PIPE) {
 				eof = true;
@@ -83,7 +83,7 @@ ByteSpan Console::read_stream (ByteSpan dst) {
 	}
 
 	DWORD n = 0;
-	if (!ReadFile (input.hIn, dst.data(), readSize, &n, nullptr)) {
+	if (!ReadFile (input.handle, dst.data(), readSize, &n, nullptr)) {
 		const DWORD err = GetLastError();
 		if (err == ERROR_BROKEN_PIPE) {
 			eof = true;
@@ -155,7 +155,7 @@ bool Console::update_width () {
 	tsize_t widthOld = _width;
 
 #ifdef __WIN32
-	HANDLE hDisplayIn = conConf.output_conf (conConf.stdinConf->displayStream).hOut;
+	HANDLE hDisplayIn = conConf.output_conf (conConf.stdinConf->displayStream).handle;
 	CONSOLE_SCREEN_BUFFER_INFO csbi;
 	if (!GetConsoleScreenBufferInfo (hDisplayIn, &csbi)) [[unlikely]]
 		throw bl_error ("Can't get CSBI");

@@ -23,7 +23,7 @@ struct InputConf {
 
 #ifdef __WIN32
 	DWORD type = FILE_TYPE_UNKNOWN;
-	HANDLE hIn;
+	HANDLE handle;
 	DWORD modeSave;
 #else
 	struct termios termiosSave;
@@ -45,7 +45,7 @@ struct OutputConf {
 	bool affectsInputDisplay = false;
 
 #ifdef __WIN32
-	HANDLE hOut;
+	HANDLE handle;
 	DWORD modeSave;
 	~OutputConf ();
 #endif

@@ -13,67 +13,67 @@ namespace Basedline {
 
 #ifdef __WIN32
 InputConf::InputConf (Stream displayStream) {
-	hIn = GetStdHandle (STD_INPUT_HANDLE);
-	if (!hIn || hIn == INVALID_HANDLE_VALUE)
-		throw bl_error ("GetStdHandle for hIn failed");
+	handle = GetStdHandle (STD_INPUT_HANDLE);
+	if (!handle || handle == INVALID_HANDLE_VALUE)
+		throw bl_error ("GetStdHandle for input failed");
 
-	type = GetFileType (hIn);
+	type = GetFileType (handle);
 	switch (type) {
 		case FILE_TYPE_DISK:
 		case FILE_TYPE_PIPE: return;
 		case FILE_TYPE_CHAR: break;
-		default: throw bl_error ("GetFileType for hIn failed");
+		default: throw bl_error ("GetFileType for input failed");
 	}
 
-	if (!GetConsoleMode (hIn, &modeSave)) {
+	if (!GetConsoleMode (handle, &modeSave)) {
 		const DWORD err = GetLastError();
 		if (err == ERROR_INVALID_HANDLE) return; // Character device without console support (e.g. NUL)
-		throw bl_error (err, "GetConsoleMode for hIn failed");
+		throw bl_error (err, "GetConsoleMode for input failed");
 	}
 
 	if (!displayStream) return;
 	DWORD mode = ENABLE_WINDOW_INPUT | ENABLE_VIRTUAL_TERMINAL_INPUT;
-	if (!SetConsoleMode (hIn, mode))
-		throw bl_error ("SetConsoleMode for hIn failed");
+	if (!SetConsoleMode (handle, mode))
+		throw bl_error ("SetConsoleMode for input failed");
 
 	this->displayStream = displayStream;
 }
 
 InputConf::~InputConf () {
 	if (!interactive()) return;
-	if (!SetConsoleMode (hIn, modeSave))
-		std::fputs ("SetConsoleMode for hIn restore failed\n", stderr);
+	if (!SetConsoleMode (handle, modeSave))
+		std::fputs ("SetConsoleMode for input restore failed\n", stderr);
 }
 
 OutputConf::OutputConf (Stream stream) : stream (stream) {
-	hOut = GetStdHandle (stream == stdout ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
-	if (!hOut || hOut == INVALID_HANDLE_VALUE)
-		throw bl_error ("GetStdHandle for hOut failed");
+	handle = GetStdHandle (stream == stdout ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
+	if (!handle || handle == INVALID_HANDLE_VALUE)
+		throw bl_error ("GetStdHandle for output failed");
 
-	DWORD type = GetFileType (hOut);
+	DWORD type = GetFileType (handle);
 	switch (type) {
 		case FILE_TYPE_DISK:
 		case FILE_TYPE_PIPE: return;
 		case FILE_TYPE_CHAR: break;
-		default: throw bl_error ("GetFileType for hOut failed");
+		default: throw bl_error ("GetFileType for output failed");
 	}
 
-	if (!GetConsoleMode (hOut, &modeSave)) {
+	if (!GetConsoleMode (handle, &modeSave)) {
 		const DWORD err = GetLastError();
 		if (err == ERROR_INVALID_HANDLE) return; // Character device without console support (e.g. NUL)
-		throw bl_error (err, "GetConsoleMode for hOut failed");
+		throw bl_error (err, "GetConsoleMode for output failed");
 	}
 	tty = true;
 
 	DWORD mode = ENABLE_PROCESSED_OUTPUT | ENABLE_WRAP_AT_EOL_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-	if (!SetConsoleMode (hOut, mode))
-		throw bl_error ("SetConsoleMode for hOut failed");
+	if (!SetConsoleMode (handle, mode))
+		throw bl_error ("SetConsoleMode for output failed");
 }
 
 OutputConf::~OutputConf () {
 	if (!tty) return;
-	if (!SetConsoleMode (hOut, modeSave))
-		std::fputs ("SetConsoleMode for hOut restore failed\n", stderr);
+	if (!SetConsoleMode (handle, modeSave))
+		std::fputs ("SetConsoleMode for output restore failed\n", stderr);
 }
 
 #else
