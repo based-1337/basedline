@@ -28,7 +28,7 @@ InputConf::InputConf (Stream displayStream) {
 	if (!GetConsoleMode (hIn, &modeSave)) {
 		const DWORD err = GetLastError();
 		if (err == ERROR_INVALID_HANDLE) return; // Character device without console support (e.g. NUL)
-		throw bl_error (static_cast<int> (err), "GetConsoleMode for hIn failed");
+		throw bl_error (err, "GetConsoleMode for hIn failed");
 	}
 
 	if (!displayStream) return;
@@ -61,7 +61,7 @@ OutputConf::OutputConf (Stream stream) : stream (stream) {
 	if (!GetConsoleMode (hOut, &modeSave)) {
 		const DWORD err = GetLastError();
 		if (err == ERROR_INVALID_HANDLE) return; // Character device without console support (e.g. NUL)
-		throw bl_error (static_cast<int> (err), "GetConsoleMode for hOut failed");
+		throw bl_error (err, "GetConsoleMode for hOut failed");
 	}
 	tty = true;
 

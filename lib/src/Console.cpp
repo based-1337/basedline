@@ -76,7 +76,7 @@ ByteSpan Console::read_stream (ByteSpan dst) {
 				eof = true;
 				return {};
 			}
-			throw bl_error (static_cast<int> (err), "PeekNamedPipe failed");
+			throw bl_error (err, "PeekNamedPipe failed");
 		}
 		if (!availableSize) return {};
 		readSize = std::min (availableSize, readSize);
@@ -89,7 +89,7 @@ ByteSpan Console::read_stream (ByteSpan dst) {
 			eof = true;
 			return {};
 		}
-		throw bl_error (static_cast<int> (err), "ReadFile failed");
+		throw bl_error (err, "ReadFile failed");
 	}
 
 	if (!n && input.type != FILE_TYPE_PIPE) {
