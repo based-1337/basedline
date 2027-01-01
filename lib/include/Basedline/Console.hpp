@@ -28,6 +28,8 @@ class Console {
 
 #ifdef __WIN32
 	PReadConsoleInputExW ReadConsoleInputExW;
+	ByteSpan read_console (ByteSpan dst);
+	ByteSpan read_stream (ByteSpan dst);
 #else
 	bool poll_input (); // Return true if stdin is ready for read(), including EOF
 #endif

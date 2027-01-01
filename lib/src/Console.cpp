@@ -25,38 +25,17 @@ void Console::flush () {
 	screenBuf.flush();
 }
 
-#ifndef __WIN32
-bool Console::poll_input () {
-	struct pollfd pfd = { .fd = STDIN_FILENO, .events = POLLIN, .revents = 0 };
-	const int rc = poll (&pfd, 1, 0);
-	if (rc == 0) return false;
-
-	if (rc < 0) [[unlikely]] {
-		if (errno == EINTR) return false;
-		throw bl_error ("poll() failed for stdin");
-	}
-	
-	if (pfd.revents & POLLERR) [[unlikely]]
-		throw bl_error (EIO, "Received POLLERR for stdin");
-
-	if (pfd.revents & POLLNVAL) [[unlikely]]
-		throw bl_error (EBADF, "Invalid stdin");
-	
-	return (pfd.revents & (POLLIN | POLLHUP));
-}
-#endif
-
-ByteSpan Console::read (ByteSpan dst) {
-	if (!conConf.stdinConf || eof || dst.empty()) [[unlikely]] return {};
-
 #ifdef __WIN32
-	const int readSize = dst.size() / 4;
+
+ByteSpan Console::read_console (ByteSpan dst) {
+	const DWORD readSize = dst.size() / 4;
 	INPUT_RECORD inputRec[readSize];
 	WCHAR inputUTF16[readSize];
 	DWORD inputCount;
 
-	if (!ReadConsoleInputExW (conConf.stdinConf->hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT) || inputCount == 0)
-		return {};
+	if (!ReadConsoleInputExW (conConf.stdinConf->hIn, inputRec, readSize, &inputCount, CONSOLE_READ_NOWAIT))
+		throw bl_error ("ReadConsoleInputExW failed");
+	if (inputCount == 0) return {};
 	
 	int used = 0;
 	for (const INPUT_RECORD& rec : std::span (inputRec, inputCount)) {
@@ -83,16 +62,82 @@ ByteSpan Console::read (ByteSpan dst) {
 
 	int len = WideCharToMultiByte (CP_UTF8, 0, inputUTF16, used, reinterpret_cast<LPSTR> (dst.data()), static_cast<int> (dst.size()), nullptr, nullptr);
 	return dst.first (len);
+}
+
+ByteSpan Console::read_stream (ByteSpan dst) {
+	const InputConf& input = conConf.stdinConf.value();
+	DWORD readSize = dst.size();
+
+	if (input.type == FILE_TYPE_PIPE) {
+		DWORD availableSize = 0;
+		if (!PeekNamedPipe (input.hIn, nullptr, 0, nullptr, &availableSize, nullptr)) {
+			const DWORD err = GetLastError();
+			if (err == ERROR_BROKEN_PIPE) {
+				eof = true;
+				return {};
+			}
+			throw bl_error (static_cast<int> (err), "PeekNamedPipe failed");
+		}
+		if (!availableSize) return {};
+		readSize = std::min (availableSize, readSize);
+	}
+
+	DWORD n = 0;
+	if (!ReadFile (input.hIn, dst.data(), readSize, &n, nullptr)) {
+		const DWORD err = GetLastError();
+		if (err == ERROR_BROKEN_PIPE) {
+			eof = true;
+			return {};
+		}
+		throw bl_error (static_cast<int> (err), "ReadFile failed");
+	}
+
+	if (!n && input.type != FILE_TYPE_PIPE) {
+		eof = true;
+		return {};
+	}
+
+	return dst.first (n);
+}
+
 #else
-	const bool interactive = conConf.stdinConf->interactive();
-	if (!interactive && !poll_input()) return {};
+
+bool Console::poll_input () {
+	struct pollfd pfd = { .fd = STDIN_FILENO, .events = POLLIN, .revents = 0 };
+	const int rc = poll (&pfd, 1, 0);
+	if (rc == 0) return false;
+
+	if (rc < 0) [[unlikely]] {
+		if (errno == EINTR) return false;
+		throw bl_error ("poll() failed for stdin");
+	}
+	
+	if (pfd.revents & POLLERR) [[unlikely]]
+		throw bl_error (EIO, "Received POLLERR for stdin");
+
+	if (pfd.revents & POLLNVAL) [[unlikely]]
+		throw bl_error (EBADF, "Invalid stdin");
+	
+	return (pfd.revents & (POLLIN | POLLHUP));
+}
+
+#endif
+
+ByteSpan Console::read (ByteSpan dst) {
+	if (!conConf.stdinConf || eof || dst.empty()) [[unlikely]] return {};
+
+#ifdef __WIN32
+	if (interactive()) return read_console (dst);
+	return read_stream (dst);
+#else
+	if (!interactive() && !poll_input()) return {};
 
 	const ssize_t n = ::read (STDIN_FILENO, dst.data(), dst.size());
 	if (n < 0) [[unlikely]] {
 		if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) return {};
 		throw bl_error ("read() failed for stdin");
 	}
-	if (!interactive && n == 0) eof = true;
+	if (!interactive() && n == 0) eof = true;
 
 	return dst.first (static_cast<std::size_t> (n));
 #endif
